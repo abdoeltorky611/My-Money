@@ -1,6 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# 0) make sure every file was uploaded to the main page of the repo
+missing=""
+for f in index.html fonts.css debug.keystore; do [ -f "$f" ] || missing="$missing $f"; done
+if [ -n "$missing" ]; then
+  echo "::error::MISSING FILES in the repo:$missing  -> upload them to the main page of the repo, then run again"
+  echo "Files found here:"; ls -la
+  exit 1
+fi
+ICON=""
+if [ -f icon.png ]; then ICON=icon.png; else ICON=$(ls -1 | grep -iE '\.(png|jpe?g|webp)$' | head -1 || true); fi
+if [ -z "$ICON" ]; then echo "::warning::icon.png was not found, building with a plain default icon. Upload icon.png and run again to get your picture."; else echo "Using icon file: $ICON"; fi
+export ICON
+
 # 1) the web app
 mkdir -p www
 cp index.html fonts.css www/
@@ -40,7 +53,14 @@ RES=android/app/src/main/res /tmp/iconenv/bin/python - <<'PY'
 import os
 from PIL import Image, ImageDraw
 res = os.environ['RES']
-big = Image.open('icon.png').convert('RGBA')
+src = os.environ.get('ICON', '')
+if src:
+    big = Image.open(src).convert('RGBA')
+    s = min(big.size); l = (big.width - s) // 2; t = (big.height - s) // 2
+    big = big.crop((l, t, l + s, t + s)).resize((512, 512), Image.LANCZOS)
+else:
+    big = Image.new('RGBA', (512, 512), (1, 182, 168, 255))
+    d = ImageDraw.Draw(big); d.ellipse((96, 96, 416, 416), fill=(240, 190, 60, 255), outline=(150, 105, 20, 255), width=14)
 edge = [big.getpixel((x, y))[:3] for x in (2, big.width - 3) for y in range(0, big.height, 16)] + \
        [big.getpixel((x, y))[:3] for y in (2, big.height - 3) for x in range(0, big.width, 16)]
 bg = tuple(sorted(c[i] for c in edge)[len(edge) // 2] for i in range(3))
@@ -59,7 +79,7 @@ for n in ('ic_launcher.xml', 'ic_launcher_round.xml'):
     open(os.path.join(v, n), 'w').write(xml)
 vd = os.path.join(res, 'values'); os.makedirs(vd, exist_ok=True)
 open(os.path.join(vd, 'mm_colors.xml'), 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="mm_icon_bg">#%02x%02x%02x</color>\n</resources>\n' % bg)
-print('icons ok, background', bg)
+print('icons ok, background', bg, 'source:', src or 'default')
 PY
 npx cap sync android
 
