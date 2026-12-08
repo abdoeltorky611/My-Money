@@ -21,7 +21,7 @@ cp index.html fonts.css www/
 # 2) project settings
 cat > package.json <<'JSON'
 {
-  "name": "my-money-1",
+  "name": "my-money",
   "version": "1.0.0",
   "private": true,
   "dependencies": {
