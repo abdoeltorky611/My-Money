@@ -37,7 +37,7 @@ cat > capacitor.config.json <<'JSON'
   "appId": "com.abdo.mymoney",
   "appName": "My Money 1",
   "webDir": "www",
-  "backgroundColor": "#e3efc9",
+  "backgroundColor": "#09b1a6",
   "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false }
 }
 JSON
@@ -82,6 +82,42 @@ open(os.path.join(vd, 'mm_colors.xml'), 'w').write('<?xml version="1.0" encoding
 print('icons ok, background', bg, 'source:', src or 'default')
 PY
 npx cap sync android
+# 4a) version: every build gets a higher versionCode (the GitHub run number) so it always installs as an update, data kept
+python3 - <<'PY'
+import os, re
+p = 'android/app/build.gradle'; g = open(p).read()
+n = int(os.environ.get('GITHUB_RUN_NUMBER', '1') or 1) + 18
+g2 = re.sub(r'versionCode\s+\d+', 'versionCode %d' % n, g)
+g2 = re.sub(r'versionName\s+"[^"]*"', 'versionName "1.%d.0"' % n, g2)
+assert g2 != g or ('versionCode %d' % n) in g, 'versionCode line not found'
+open(p, 'w').write(g2); print('versionCode', n)
+PY
+# 4b) startup screen: the animated video (inside index.html) replaces the static splash.
+#     The native splash is only a plain teal screen with no icon, same colour as the video, so nothing flashes before it.
+RES=android/app/src/main/res python3 - <<'PY'
+import os, re, struct, zlib
+res = os.environ['RES']
+def png1(rgb):
+    raw = b'\x00' + bytes(rgb)
+    chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 1, 1, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b'')
+teal = (0x09, 0xb1, 0xa6)
+n = 0
+for d in os.listdir(res):
+    f = os.path.join(res, d, 'splash.png')
+    if d.startswith('drawable') and os.path.isfile(f):
+        open(f, 'wb').write(png1(teal)); n += 1
+vd = os.path.join(res, 'values')
+open(os.path.join(vd, 'mm_splash.xml'), 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="mm_splash_bg">#09b1a6</color>\n</resources>\n')
+dd = os.path.join(res, 'drawable'); os.makedirs(dd, exist_ok=True)
+open(os.path.join(dd, 'mm_splash_blank.xml'), 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n    <solid android:color="#00000000"/>\n    <size android:width="1dp" android:height="1dp"/>\n</shape>\n')
+sp = os.path.join(vd, 'styles.xml'); x = open(sp).read()
+if 'windowSplashScreenBackground' not in x:
+    x2 = x.replace('<item name="android:background">@drawable/splash</item>', '<item name="android:background">@drawable/splash</item>\n        <item name="windowSplashScreenBackground">@color/mm_splash_bg</item>\n        <item name="windowSplashScreenAnimatedIcon">@drawable/mm_splash_blank</item>')
+    assert x2 != x, 'launch theme not found in styles.xml'
+    open(sp, 'w').write(x2)
+print('native splash: plain teal, no icon (%d splash images replaced)' % n)
+PY
 
 # 5) same signing key every time, so a new APK installs over the old one and keeps your data
 mkdir -p ~/.android
