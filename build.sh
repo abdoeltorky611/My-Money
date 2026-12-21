@@ -119,6 +119,84 @@ if 'windowSplashScreenBackground' not in x:
 print('native splash: plain teal, no icon (%d splash images replaced)' % n)
 PY
 
+# 4c) printing / "save as PDF": Android WebView has no window.print(), so give the page a native bridge (window.AndroidPrint)
+#     that opens the system print screen (it has "Save as PDF", printers, share).
+JAVA_DIR=android/app/src/main/java/com/abdo/mymoney
+mkdir -p "$JAVA_DIR"
+cat > "$JAVA_DIR/PrintBridge.java" <<'JAVA'
+package com.abdo.mymoney;
+
+import android.app.Activity;
+import android.content.Context;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+public class PrintBridge {
+    private final Activity act;
+    private WebView keep;
+
+    public PrintBridge(Activity a) { act = a; }
+
+    @JavascriptInterface
+    public boolean ready() { return true; }
+
+    @JavascriptInterface
+    public void print(final String html, final String title) {
+        act.runOnUiThread(new Runnable() {
+            @Override public void run() {
+                try {
+                    final String name = (title == null || title.trim().isEmpty()) ? "My money" : title.replaceAll("[\\\\/:*?\"<>|]", " ").trim();
+                    final WebView wv = new WebView(act);
+                    keep = wv;
+                    WebSettings s = wv.getSettings();
+                    s.setJavaScriptEnabled(true);
+                    s.setAllowFileAccess(false);
+                    s.setLoadWithOverviewMode(false);
+                    float d = act.getResources().getDisplayMetrics().density;
+                    int w = (int) (794 * d), h = (int) (1123 * d);
+                    wv.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY));
+                    wv.layout(0, 0, w, h);
+                    wv.setWebViewClient(new WebViewClient() {
+                        @Override public void onPageFinished(final WebView view, String url) {
+                            view.postDelayed(new Runnable() {
+                                @Override public void run() {
+                                    try {
+                                        PrintManager pm = (PrintManager) act.getSystemService(Context.PRINT_SERVICE);
+                                        PrintDocumentAdapter ad = view.createPrintDocumentAdapter(name);
+                                        pm.print(name, ad, new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+                                    } catch (Throwable t) { }
+                                }
+                            }, 700);
+                        }
+                    });
+                    wv.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
+                } catch (Throwable t) { }
+            }
+        });
+    }
+}
+JAVA
+cat > "$JAVA_DIR/MainActivity.java" <<'JAVA'
+package com.abdo.mymoney;
+
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        try { getBridge().getWebView().addJavascriptInterface(new PrintBridge(this), "AndroidPrint"); } catch (Throwable t) { }
+    }
+}
+JAVA
+echo "native print bridge written"
+
 # 5) same signing key every time, so a new APK installs over the old one and keeps your data
 mkdir -p ~/.android
 cp debug.keystore ~/.android/debug.keystore
