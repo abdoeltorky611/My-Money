@@ -27,4 +27,4 @@ jobs:
       - name: Publish the APK as a release (direct download)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "build-${{ github.run_number }}" MyMoney.apk --title "My Money 1 - build ${{ github.run_number }}" --notes "ملف التطبيق جاهز. نزّل MyMoney.apk وثبّته."
+        run: gh release create "build-${{ github.run_number }}" MyMoney.apk --title "My Money - build ${{ github.run_number }}" --notes "ملف التطبيق جاهز. نزّل MyMoney.apk وثبّته."

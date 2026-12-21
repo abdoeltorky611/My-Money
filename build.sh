@@ -35,7 +35,7 @@ JSON
 cat > capacitor.config.json <<'JSON'
 {
   "appId": "com.abdo.mymoney",
-  "appName": "My Money 1",
+  "appName": "My Money",
   "webDir": "www",
   "backgroundColor": "#09b1a6",
   "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false }
