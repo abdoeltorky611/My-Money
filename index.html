@@ -212,6 +212,7 @@ html[data-xw="wide"] td.act .xcats{--wide:1}
 .xwrap.xm .xpv{padding:0 12px 12px}
 .xwrap.xm .xcw[data-lay="wrap"] .xc{min-width:40px; height:38px}
 html[data-xw="wide"] .xcw[data-lay="wrap"] .xc{min-width:34px; height:32px}
+td.val input.cell[readonly]{pointer-events:none; -webkit-user-select:none; user-select:none}
 .xp{display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:4px; border-radius:12px;
   border:1.5px solid color-mix(in srgb,var(--num) 40%,var(--line)); background:color-mix(in srgb,var(--num) 7%,var(--surface))}
 .xp:focus-within{border-color:var(--num); box-shadow:0 0 0 3px color-mix(in srgb,var(--num) 22%,transparent)}
@@ -1612,12 +1613,6 @@ html[data-gfx="extreme"] svg,html[data-gfx="sigma"] svg,html[data-gfx="ultra"] s
       <div class="sec"><h3>شكل الجدول</h3><div class="presets" id="styles"></div></div>
       <div class="sec s2c" id="s2Sec"></div>
       <div class="sec">
-        <h3>حجم خط الجدول</h3>
-        <div class="seg wrap" id="fsize"></div>
-        <label class="rg" for="fsl"><span>حجم دقيق</span><input type="range" id="fsl" min="80" max="200" step="5"><output id="fslV"></output></label>
-        <div class="fprev" aria-hidden="true"><b>Wallet 💵</b><span>1,250</span></div>
-      </div>
-      <div class="sec">
         <h3>رسومات خانات الجدول</h3>
         <p class="help">رسومات ثابتة أو متحركة ورا خانات الجدول. اختار «كلاسيكي» لو عايز تشيلها.</p>
         <div class="presets" id="artKinds"></div>
@@ -1652,6 +1647,12 @@ html[data-gfx="extreme"] svg,html[data-gfx="sigma"] svg,html[data-gfx="ultra"] s
         <label class="sw" for="fbold" style="margin-top:6px"><span>Bold (خط عريض)</span><input type="checkbox" id="fbold"></label>
         <label class="rg" for="fw"><span>سُمك الخط</span><input type="range" id="fw" min="300" max="900" step="100"><output id="fwV"></output></label>
         <div class="frp" aria-hidden="true"><b>Wallet 💵</b><span>1,250</span><i>5,450</i></div>
+      </div>
+      <div class="sec">
+        <h3>حجم خط الجدول</h3>
+        <div class="seg wrap" id="fsize"></div>
+        <label class="rg" for="fsl"><span>حجم دقيق</span><input type="range" id="fsl" min="80" max="200" step="5"><output id="fslV"></output></label>
+        <div class="fprev" aria-hidden="true"><b>Wallet 💵</b><span>1,250</span></div>
       </div>
     </section>
 
@@ -1810,6 +1811,12 @@ html[data-gfx="extreme"] svg,html[data-gfx="sigma"] svg,html[data-gfx="ultra"] s
         <h3>عدد الحركات في القائمة</h3><div class="seg wrap" id="prCap"></div>
         <button type="button" class="btn" id="prExp">معاينة وطباعة ملخص المصروفات</button>
       </div>
+      <div class="sec">
+        <h3>تقرير PDF كامل</h3>
+        <p class="help">ملف PDF واحد فيه: الجدول بالعدّادات، ملخص المصروفات، ملخص الدخل، وقايمة التحويلات (بالفترة المختارة فوق). بيتحفظ في التنزيلات وتقدر تبعته لأي تطبيق.</p>
+        <button type="button" class="btn done" id="prPdfBtn">مشاركة كـ PDF</button>
+        <button type="button" class="btn" id="prPdfPrev">معاينة التقرير الكامل</button>
+      </div>
       <div class="sec"><p class="help">الطباعة بتفتح شاشة الطباعة بتاعة الموبايل، ومنها تختار «حفظ بصيغة PDF» لو عايز ملف. لو مفتحتش استخدم «نسخ كجدول».</p></div>
     </section>
 
@@ -1830,6 +1837,13 @@ html[data-gfx="extreme"] svg,html[data-gfx="sigma"] svg,html[data-gfx="ultra"] s
     </section>
 
     <section class="view" data-v="backup" hidden>
+      <div class="sec">
+        <h3>ملف المزامنة</h3>
+        <p class="help">ملف واحد فيه كل بياناتك (الجدول والإعدادات والصور والسجل والتحويلات) من غير حد للحجم. نزّله على جهازك وابعته للموبايل التاني، وهناك اضغط «استرجاع من ملف». مفتاح الذكاء الاصطناعي عمره ما بيتحط فيه.</p>
+        <div class="row2"><button type="button" class="btn done" id="syMake">تنزيل ملف المزامنة</button><button type="button" class="btn" id="syPick">استرجاع من ملف</button></div>
+        <input type="file" id="syFile" accept=".json,.txt,application/json,text/plain,*/*" hidden>
+        <p class="help" id="syInfo" aria-live="polite"></p>
+      </div>
       <div class="sec">
         <h3>كود استرجاع قصير</h3>
         <p class="help">سطر صغير فيه الجدول والإعدادات والأقسام (من غير الصور). احفظه في أي ملاحظة، وعلى أي جهاز الصقه واضغط استرجاع.</p>
@@ -1983,6 +1997,7 @@ html[data-gfx="extreme"] svg,html[data-gfx="sigma"] svg,html[data-gfx="ultra"] s
 <div id="printov" role="dialog" aria-modal="true" aria-labelledby="prtitle" dir="rtl" lang="ar" hidden>
   <div class="prbar">
     <button type="button" class="btn done" id="prPrint">طباعة</button>
+    <button type="button" class="btn" id="prPdf">مشاركة كـ PDF</button>
     <button type="button" class="btn" id="prCopy">نسخ كجدول</button>
     <span id="prtitle">معاينة الطباعة</span>
     <button type="button" class="x" id="prClose" aria-label="إغلاق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -2476,7 +2491,7 @@ function sanitizeTb(x){
 var HUD_IDS = ['h1', 'h2', 'h3', 'h4'];
 var HUD_MAX = 12, HUD_POOL = [];
 for (var hp = 1; hp <= HUD_MAX; hp++) HUD_POOL.push('h' + hp);
-var HUD_ICONS = ['coin', 'wallet', 'bag', 'cash', 'bank', 'card', 'piggy', 'chart'].concat(['coins', 'safe', 'gold', 'dollar', 'euro', 'pound', 'trend', 'gem', 'crown', 'house', 'car', 'gift', 'cart', 'target', 'receipt', 'shield', 'rocket', 'star', 'percent']);
+var HUD_ICONS = ['duffel', 'coin', 'wallet', 'bag', 'cash', 'bank', 'card', 'piggy'].concat(['bundle', 'sack', 'handbag', 'brief', 'wallet2', 'stack', 'tote', 'coins', 'safe', 'gold', 'dollar', 'euro', 'pound', 'trend', 'gem', 'house', 'car', 'gift', 'cart', 'target', 'receipt', 'shield']);
 var HUD_FONTS = ['heavy', 'light', 'block'];
 var HUD_THEMES = ['classic', 'neon', 'cyber', 'glassm', 'gaming', 'luxury', 'fintech', 'neumorph', 'arcade'];
 /* "Second edition": five more counter looks (cards only, no backing panel) with their own settings */
@@ -2490,12 +2505,12 @@ var HUD_DEF = {
   h4: {ic: 'cash', col: '#ffffff', fs: 'light', tg: 500, src: ['rt|@1']},
   h5: {ic: 'piggy', col: '#ff9f6b', fs: 'heavy', tg: 0, src: []},
   h6: {ic: 'bank', col: '#ffd166', fs: 'heavy', tg: 0, src: []},
-  h7: {ic: 'chart', col: '#5be6ff', fs: 'heavy', tg: 0, src: []},
+  h7: {ic: 'bundle', col: '#5be6ff', fs: 'heavy', tg: 0, src: []},
   h8: {ic: 'gem', col: '#ff6fb5', fs: 'heavy', tg: 0, src: []},
-  h9: {ic: 'star', col: '#c9f26b', fs: 'heavy', tg: 0, src: []},
+  h9: {ic: 'sack', col: '#c9f26b', fs: 'heavy', tg: 0, src: []},
   h10: {ic: 'target', col: '#ff7b7b', fs: 'heavy', tg: 0, src: []},
   h11: {ic: 'gift', col: '#9ad0ff', fs: 'heavy', tg: 0, src: []},
-  h12: {ic: 'rocket', col: '#e3b8ff', fs: 'heavy', tg: 0, src: []}
+  h12: {ic: 'duffel', col: '#e3b8ff', fs: 'heavy', tg: 0, src: []}
 };
 function hudNewW(i){ var d = HUD_DEF[i]; return {show: true, name: '', ic: d.ic, col: d.col, ik: '', tc: '', fs: d.fs, src: d.src.slice(), tg: d.tg, from: 0}; }
 function hudDefault(){
@@ -3094,8 +3109,14 @@ function load(){
   return seed();
 }
 var saveT = 0;
-function save(){ clearTimeout(saveT); saveT = setTimeout(flush, 250); }
+var saveFirst = 0;
+/* write to storage once the hands pause (900 ms), never later than 4 s after the first change; leaving the app writes at once */
+function save(){
+  var n = Date.now(); if (!saveFirst) saveFirst = n;
+  clearTimeout(saveT); saveT = setTimeout(flush, Math.max(0, Math.min(900, saveFirst + 4000 - n)));
+}
 function flush(){
+  saveFirst = 0;
   try{ localStorage.setItem(KEY, JSON.stringify(state)); }
   catch(e){ storageOk = false; $('warn').hidden = false; }
 }
@@ -3456,8 +3477,10 @@ function valueCell(r, c){
       setTimeout(function(){ try{ inp.select(); }catch(e){} }, 0);
     }
     inp._edit = enterEdit;
-    inp.addEventListener('pointerdown', function(){ td._was = td.classList.contains('act'); });
-    inp.addEventListener('click', function(){
+    /* the whole cell is the tap target (the read-only number ignores touches, so dragging on it scrolls the table instead of sliding the digits) */
+    td.addEventListener('pointerdown', function(e){ if (e.target.closest && e.target.closest('.xwrap')) return; td._was = td.classList.contains('act'); });
+    td.addEventListener('click', function(e){
+      if (e.target.closest && e.target.closest('.xwrap')) return;
       if (editing || !inp.readOnly) return;
       if (td._was){ snd('field'); enterEdit(); }
       else { snd('box'); setActive(td); var a = (td._xw || td).querySelector('.xin'); if (a) setTimeout(function(){ if (actTd === td) try{ a.focus({preventScroll: true}); }catch(e){ a.focus(); } }, 30); }
@@ -5012,16 +5035,16 @@ var LAYOUT_AREAS = {main: 'الشاشة الرئيسية', panel: 'لوحة حر
 /* the blocks of each settings screen, in their default order (names of the ones without a heading are written here) */
 var VIEW_BN = {
   colors: ['ثيمات جاهزة', 'اختيار اللون', 'عجلة الألوان', 'معاينة الألوان'],
-  style: ['شكل الجدول', 'تحكم الجدول (Scale Second edition)', 'حجم خط الجدول', 'رسومات خانات الجدول'],
+  style: ['شكل الجدول', 'تحكم الجدول (Scale Second edition)', 'رسومات خانات الجدول'],
   bg: ['الرسومات والحركة', 'خلفية الصفحة', 'شكل الرسومات', 'نوع الرسومات', 'كمية الرسومات وسرعتها'],
-  font: ['نمط الخط', 'خط لكل جزء'],
+  font: ['نمط الخط', 'خط لكل جزء', 'حجم خط الجدول'],
   stats: ['إظهار الصندوقين', 'نمط الصندوقين', 'شكل الحواف', 'الترتيب', 'الألوان', 'خط الصندوقين', 'حجم الخط', 'سجل الحركة'],
   sound: ['تشغيل الأصوات', 'مستوى الصوت', 'صوت كل حركة', 'الاهتزاز'],
   gfx: ['جودة الجرافيك والدقة', 'معدل الفريمات', 'سرعة الحركة وطابعها', 'حزم الأنيميشن', 'تأثير تعديل الرقم', 'إعادة الضبط'],
   device: ['لغة التطبيق', 'وضع التطبيق', 'نوع الشاشة اللي بتعدّله', 'تكبير الواجهة', 'عرض المحتوى', 'الأعمدة وإعادة الضبط'],
   privacy: ['تغبيش الأرقام', 'أيقونة التطبيق والمحفظة'],
-  print: ['طباعة الجدول', 'ملخص المصروفات', 'ملاحظة الطباعة'],
-  backup: ['كود استرجاع قصير', 'نسخة كاملة بالصور', 'إعادة ضبط']
+  print: ['طباعة الجدول', 'ملخص المصروفات', 'تقرير PDF كامل', 'ملاحظة الطباعة'],
+  backup: ['ملف المزامنة', 'كود استرجاع قصير', 'نسخة كاملة بالصور', 'إعادة ضبط']
 };
 LAYOUT_VIEWS.forEach(function(n){ var m = {}; VIEW_BN[n].forEach(function(t, i){ m['b' + i] = t; }); LAYOUT_NAMES['v:' + n] = m; });
 function viewEl(n){ return document.querySelector('#drawer .view[data-v="' + n + '"]'); }
@@ -5913,6 +5936,68 @@ $('bkcMake').addEventListener('click', function(){
   });
 });
 $('bkcRestore').addEventListener('click', function(){ restoreText($('bkc').value); });
+/* ---------- sync file: everything in one file, any size, to move the data between phones ---------- */
+function syncName(){
+  var d = new Date(), p = function(n){ return (n < 10 ? '0' : '') + n; };
+  return 'MyMoney-sync-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.json';
+}
+function syncBytes(){
+  var txt = JSON.stringify({app: 'mymoney', v: 1, t: Date.now(), state: state});
+  return typeof TextEncoder === 'function' ? new TextEncoder().encode(txt) : null;
+}
+function sizeText(n){ return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+function b64Of(u8, a, b){
+  var s = '';
+  for (var i = a; i < b; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, Math.min(b, i + 8192)));
+  return btoa(s);
+}
+function syncSave(){
+  var u8 = syncBytes(), name = syncName(), info = $('syInfo');
+  if (!u8){ toast(L('المتصفح ده مش بيدعم تنزيل الملف', 'This browser cannot save the file')); return; }
+  var done = function(){ info.textContent = L('آخر ملف: ', 'Last file: ') + name + ' · ' + sizeText(u8.length); };
+  var ap = window.AndroidPrint;
+  if (ap && typeof ap.saveBegin === 'function'){
+    try{
+      if (!ap.saveBegin(name, 'application/json')) throw new Error('begin');
+      var CH = 393216, ok = true;                       /* 384 KB pieces, so a file of any size goes through */
+      for (var i = 0; i < u8.length && ok; i += CH) ok = ap.saveChunk(b64Of(u8, i, Math.min(u8.length, i + CH)));
+      if (!ok) throw new Error('chunk');
+      window.__mmSaveDone = function(r){
+        window.__mmSaveDone = null;
+        if (r.ok){ toast(L('اتحفظ ملف المزامنة في التنزيلات / My Money', 'Sync file saved in Downloads / My Money')); done(); }
+        else toast(L('معرفتش أحفظ الملف. جرّب تاني', 'Could not save the file. Try again'));
+      };
+      ap.saveEnd(true);
+    }catch(e){ toast(L('معرفتش أحفظ الملف. جرّب تاني', 'Could not save the file. Try again')); }
+    return;
+  }
+  try{
+    var url = URL.createObjectURL(new Blob([u8], {type: 'application/json'})), a = h('a', {href: url, download: name});
+    document.body.append(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    toast(L('اتنزّل ملف المزامنة', 'Sync file downloaded')); done();
+  }catch(e){ toast(L('معرفتش أنزّل الملف هنا. استخدم «نسخة كاملة بالصور»', 'Could not download here. Use "Full copy with photos"')); }
+}
+function syncRestoreText(txt){
+  var t = String(txt || '').replace(/^\uFEFF/, '').trim(), o = null;
+  if (t.charAt(0) === '{'){
+    try{ o = JSON.parse(t); }catch(e){ o = null; }
+    if (!o){ toast(L('الملف ده مش سليم أو ناقص', 'This file is damaged or incomplete')); return false; }
+    var s = null;
+    try{ s = sanitize(o && o.app === 'mymoney' && o.state ? o.state : o); }catch(e){ s = null; }
+    if (!s || !s.rows || !s.cols){ toast(L('الملف ده مش ملف مزامنة من التطبيق', 'This is not a sync file from the app')); return false; }
+    applyRestored(s, false);
+    return true;
+  }
+  restoreText(t); return true;
+}
+$('syMake').addEventListener('click', syncSave);
+$('syPick').addEventListener('click', function(){ $('syFile').value = ''; $('syFile').click(); });
+$('syFile').addEventListener('change', function(){
+  var f = $('syFile').files && $('syFile').files[0]; if (!f) return;
+  var rd = function(txt){ if (syncRestoreText(txt)) $('syInfo').textContent = L('اتسترجع من: ', 'Restored from: ') + f.name + ' · ' + sizeText(f.size); };
+  if (f.text) f.text().then(rd, function(){ toast(L('معرفتش أقرأ الملف', 'Could not read the file')); });
+  else { var fr = new FileReader(); fr.onload = function(){ rd(String(fr.result)); }; fr.onerror = function(){ toast(L('معرفتش أقرأ الملف', 'Could not read the file')); }; fr.readAsText(f); }
+});
 confirmBtn($('clrNums'), clearNumbers);
 confirmBtn($('resetAll'), function(){ loadState(seed()); toast('رجع الجدول للأصل'); });
 
@@ -6997,13 +7082,14 @@ function initLang(){
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
 /* ---------- rich reports: the app's own stylesheet, theme variables and real elements, so the print looks like the app ---------- */
 function appStyles(){ var s = ''; Array.prototype.forEach.call(document.querySelectorAll('style'), function(e){ s += e.textContent + '\n'; }); return s; }
+i18nAdd({"تقرير PDF كامل": "Full PDF report", "ملف PDF واحد فيه: الجدول بالعدّادات، ملخص المصروفات، ملخص الدخل، وقايمة التحويلات (بالفترة المختارة فوق). بيتحفظ في التنزيلات وتقدر تبعته لأي تطبيق.": "One PDF file with: the table with its counters, the expenses summary, the income summary and the transfers list (for the period chosen above). It is saved in Downloads and you can send it to any app.", "مشاركة كـ PDF": "Share as PDF", "معاينة التقرير الكامل": "Preview the full report", "ملف المزامنة": "Sync file", "ملف واحد فيه كل بياناتك (الجدول والإعدادات والصور والسجل والتحويلات) من غير حد للحجم. نزّله على جهازك وابعته للموبايل التاني، وهناك اضغط «استرجاع من ملف». مفتاح الذكاء الاصطناعي عمره ما بيتحط فيه.": "One file with all your data (table, settings, photos, history and transfers), with no size limit. Save it on your device and send it to the other phone, then tap \"Restore from file\" there. The AI key is never put in it.", "تنزيل ملف المزامنة": "Download sync file", "استرجاع من ملف": "Restore from file"});
 var PRINT_CSS = '@page{size:A4;margin:10mm}html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:var(--bgb)!important}' +
   '*{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important;transition:none!important}' +
   '.app{max-width:640px!important;margin:0 auto!important;padding:8px 12px 20px!important}.top{margin-bottom:10px}.top h1{margin-left:0!important}' +
   '.sheet-wrap{overflow:visible!important}#tbl{min-width:0!important;width:100%}.rz{display:none!important}.pnote{margin:4px 2px 10px;color:var(--ink2);font:600 12px var(--f-body)}' +
   '#edrawer.pdoc{position:static!important;transform:none!important;visibility:visible!important;width:auto!important;display:block!important;box-shadow:none!important;border-radius:0!important;background:transparent!important;padding:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}' +
   '#edrawer.pdoc .dbody{overflow:visible!important;padding:14px!important;background:color-mix(in srgb,var(--surface) 86%,transparent);border-radius:24px;box-shadow:var(--shadow)}.ph{margin:0;font:800 21px var(--f-body);color:var(--head)}' +
-  '.chartwrap{overflow:visible!important}.chartwrap svg{max-width:100%;height:auto}.sli,.crow,.scard,.sbox,.etot,.chartwrap{break-inside:avoid}.pdoc .slist{margin-top:8px}.pdoc .sli .xb2,.pdoc .sli .mvb{display:none}';
+  '.pgbrk{break-before:page;page-break-before:always}.chartwrap{overflow:visible!important}.chartwrap svg{max-width:100%;height:auto}.sli,.crow,.scard,.sbox,.etot,.chartwrap{break-inside:avoid}.pdoc .slist{margin-top:8px}.pdoc .sli .xb2,.pdoc .sli .mvb{display:none}';
 /* the animated gradient behind the app, frozen as a picture, so the glass has something to refract */
 function bgSnap(){
   try{
@@ -7106,6 +7192,41 @@ function expensesReport(unit, off){
   } finally { state.exp.dir = sd; ep.cat = cat0; }
 }
 
+function xferReport(){
+  var o = pr.o, t = Date.now(), un = pr.unit || 'month', ofs = un === 'all' ? 0 : (pr.which === 'prev' ? -1 : 0), rg = rangeOf(un, t, ofs);
+  var title = 'My money · ' + L('ملخص التحويلات', 'Transfers summary');
+  var items = state.xfer.filter(function(x){ return x.t >= rg.from && x.t < rg.to; }).reverse();
+  var total = items.reduce(function(s, x){ return s + x.m; }, 0), mx = items.reduce(function(m, x){ return Math.max(m, x.m); }, 0), cap = o.cap > 0 ? o.cap : 500;
+  var tot = h('div', {class: 'etot'}, h('div', {class: 'k', text: L('إجمالي المنقول', 'Total moved')}), h('div', {class: 'big', text: fmt(total)}),
+    h('div', {class: 'sub'}, h('span', null, L('عدد التحويلات: ', 'Transfers: '), bdi(String(items.length))), h('span', null, L('أكبر تحويل: ', 'Largest: '), bdi(fmt(mx)))));
+  var body = '<aside id="edrawer" class="open pdoc"><div class="dbody"><h2 class="ph">' + esc(title.replace('My money · ', '')) + '</h2><p class="pnote">' + esc(periodLabel(un, ofs, t)) + ' · ' + esc(stamp()) + '</p><div class="blk">' + tot.outerHTML + '</div>';
+  if (!items.length) body += '<p class="empty">' + esc(L('مفيش تحويلات في الفترة دي.', 'No transfers in this period.')) + '</p>';
+  else {
+    var ul = h('ul', {class: 'slist'});
+    items.slice(0, cap).forEach(function(x){ var li = xferRow(x, t); Array.prototype.forEach.call(li.querySelectorAll('.mvb,.xb2,.nbw'), function(n){ n.remove(); }); ul.append(li); });
+    body += '<div class="sec blk"><h3>' + esc(L('التحويلات', 'Transfers')) + '</h3>' + ul.outerHTML +
+      (items.length > cap ? '<p class="pnote">' + esc(L('معروض آخر ' + cap + ' من ' + items.length + '.', 'Showing the latest ' + cap + ' of ' + items.length + '.')) + '</p>' : '') + '</div>';
+  }
+  body += '</div></aside>';
+  return {title: title, html: styledDoc(title, printHead(false, o.unblur) + body, bodyClasses(o.unblur))};
+}
+/* one report with everything: the table with its counters, expenses, income and transfers. Each part is its own page */
+function fullReport(){
+  var un = pr.unit || 'month', off = un === 'all' ? 0 : (pr.which === 'prev' ? -1 : 0), d0 = pr.o.dir, h0 = pr.o.hud, docs = [];
+  try{
+    docs.push(tableReport());
+    pr.o.hud = false;
+    pr.o.dir = 'out'; docs.push(expensesReport(un, off));
+    pr.o.dir = 'in'; docs.push(expensesReport(un, off));
+    docs.push(xferReport());
+  } finally { pr.o.dir = d0; pr.o.hud = h0; }
+  var inner = function(d){ var m = /<main[^>]*>([\s\S]*)<\/main>/.exec(d.html); return m ? m[1] : ''; };
+  var html = docs[0].html, extra = '';
+  for (var i = 1; i < docs.length; i++) extra += '<div class="pgbrk"></div>' + inner(docs[i]);
+  html = html.replace('</main></body></html>', function(){ return extra + '</main></body></html>'; });
+  return {title: 'My money · ' + L('التقرير الكامل', 'Full report'), html: html, docs: docs, text: tableText()};
+}
+
 /* the same data as tab-separated text (pastes straight into a spreadsheet) */
 function tableText(){
   var k = compute(state), L1 = [state.corner].concat(state.cols.map(function(c){ return c.name; }), [state.totalName]), out = [L1.join('\t')];
@@ -7126,14 +7247,15 @@ function expensesText(unit, off){
   });
   return out.join('\n');
 }
-var pr = {html: '', title: '', text: '', kind: '', unit: 'month', which: 'cur', o: {boxes: true, hud: true, unblur: false, dir: '', chart: '', cats: true, list: true, cap: 30}};
+var pr = {docs: null, html: '', title: '', text: '', kind: '', unit: 'month', which: 'cur', o: {boxes: true, hud: true, unblur: false, dir: '', chart: '', cats: true, list: true, cap: 30}};
 function printable(kind, unit, off){
+  if (kind === 'full'){ var f = fullReport(); return {title: f.title, html: f.html, text: f.text, docs: f.docs}; }
   var rep = kind === 'table' ? tableReport() : expensesReport(unit || 'month', off || 0);
-  return {title: rep.title, html: rep.html, text: kind === 'table' ? tableText() : expensesText(unit || 'month', off || 0)};
+  return {title: rep.title, html: rep.html, text: kind === 'table' ? tableText() : expensesText(unit || 'month', off || 0), docs: [rep]};
 }
 function openPrint(kind, unit, off){
   var r = printable(kind, unit, off);
-  pr.html = r.html; pr.title = r.title; pr.text = r.text; pr.kind = kind;
+  pr.html = r.html; pr.title = r.title; pr.text = r.text; pr.kind = kind; pr.docs = r.docs || null;
   clearActive();
   $('prtitle').textContent = r.title;
   $('printfr').srcdoc = r.html;
@@ -7168,6 +7290,52 @@ function doPrint(){
   catch(e){ toast(L('الطباعة مش متاحة هنا. جرّب من تطبيق الموبايل أو من متصفح عادي', 'Printing is not available here. Try the phone app or a regular browser')); return false; }
   return true;
 }
+function withFonts(html, css){
+  if (!css) return html;
+  return html.indexOf('</head>') >= 0 ? html.replace('</head>', function(){ return '<style>' + css + '</style></head>'; }) : '<style>' + css + '</style>' + html;
+}
+var pdfBusy = false;
+function pdfState(on){ pdfBusy = on; ['prPdf', 'prPdfBtn'].forEach(function(i){ var b = $(i); if (b){ b.disabled = on; b.classList.toggle('busy', on); } }); }
+function nativePdf(){ var ap = window.AndroidPrint; return !!(ap && typeof ap.pdf === 'function'); }
+/* the phone app builds the PDF file itself (saved in Downloads / My Money and offered to any app); in a browser the print window is the way to "Save as PDF" */
+function sharePdf(kind){
+  if (pdfBusy) return;
+  snd('print');
+  var r = kind === 'full' ? printable('full') : {title: pr.title, html: pr.html, docs: pr.docs};   /* the full report is built fresh; otherwise the page that is being previewed */
+  var docs = r.docs || [{title: r.title, html: r.html}];
+  if (nativePdf()){
+    pdfState(true); toast(L('بجهّز ملف الـ PDF…', 'Making the PDF…'));
+    fontCss(function(css){
+      try{
+        window.AndroidPrint.pdf(JSON.stringify(docs.map(function(d){ return withFonts(d.html, css); })), r.title.replace(/[\\/:*?"<>|·]+/g, ' ').replace(/\s+/g, ' ').trim(), true);
+        setTimeout(function(){ if (pdfBusy){ pdfState(false); } }, 90000);
+      }catch(e){ pdfState(false); toast(L('معرفتش أعمل الـ PDF. جرّب «طباعة» واختار «حفظ بصيغة PDF»', 'Could not make the PDF. Try "Print" and choose "Save as PDF"')); }
+    });
+    return;
+  }
+  pr.html = r.html; pr.title = r.title; pr.docs = r.docs || null; pr.kind = kind === 'full' ? 'full' : pr.kind;
+  $('printfr').srcdoc = r.html; $('printov').hidden = false;
+  setTimeout(function(){
+    try{ var w = $('printfr').contentWindow; w.focus(); w.print(); toast(L('اختار «Save as PDF» من نافذة الطباعة', 'Choose "Save as PDF" in the print window')); }
+    catch(e){ toast(L('الـ PDF مش متاح هنا. جرّبه من تطبيق الموبايل', 'PDF is not available here. Try the phone app')); }
+  }, 700);
+}
+/* the phone app tells us how the PDF / file save went */
+window.__mmNative = function(r){
+  try{
+    r = r || {};
+    if (r.k === 'pdf'){
+      pdfState(false);
+      if (r.ok) toast(L('اتحفظ PDF في التنزيلات / My Money' + (r.shared ? '' : ''), 'PDF saved in Downloads / My Money'));
+      else {
+        toast(L('معرفتش أعمل الـ PDF، فتحتلك شاشة الطباعة. اختار «حفظ بصيغة PDF»', 'Could not make the PDF, opened the print screen. Choose "Save as PDF"'));
+        if (nativePrint()) fontCss(function(css){ try{ window.AndroidPrint.print(withFonts(pr.html, css), pr.title); }catch(e){} });
+      }
+    } else if (r.k === 'save'){
+      if (window.__mmSaveDone) window.__mmSaveDone(r);
+    }
+  }catch(e){}
+};
 function copyText(txt, okMsg){
   snd('copy');
   var fallback = function(){
@@ -7199,6 +7367,9 @@ function initPrint(){
   $('eprint').addEventListener('click', function(){ openPrint('exp', state.exp.unit, ep.off); });
   $('prClose').addEventListener('click', closePrint);
   $('prPrint').addEventListener('click', doPrint);
+  $('prPdf').addEventListener('click', function(){ sharePdf(pr.kind); });
+  $('prPdfBtn').addEventListener('click', function(){ sharePdf('full'); });
+  $('prPdfPrev').addEventListener('click', function(){ openPrint('full', pr.unit, pr.which === 'prev' ? -1 : 0); });
   $('prCopy').addEventListener('click', function(){ copyText(pr.text, L('اتنسخ الجدول. الصقه في أي شيت', 'Copied. Paste it into any spreadsheet')); });
 }
 
@@ -7353,7 +7524,6 @@ var HUD_IC = {
   bank: '<path d="M12 2.8 2.8 8v1.6h18.4V8z" fill="currentColor"/><path d="M5.2 11h2.4v6.3H5.2zm5.8 0h2.4v6.3H11zm5.8 0h2.4v6.3h-2.4z" fill="currentColor" opacity=".85"/><path d="M3.4 18.6h17.2a.9.9 0 0 1 .9.9v1.3H2.5v-1.3a.9.9 0 0 1 .9-.9z" fill="currentColor"/>',
   card: '<rect x="2.6" y="5" width="18.8" height="14" rx="2.8" fill="currentColor"/><path d="M2.6 9.4h18.8v2.6H2.6z" fill="var(--hb,#1c1f26)" opacity=".8"/><path d="M5.6 15.7h4.2" stroke="var(--hb,#1c1f26)" stroke-width="1.8" stroke-linecap="round" opacity=".75"/>',
   piggy: '<path d="M7 17.8v2.2m8-2.2v2.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M4.2 12.6c0-3.3 3.4-5.7 7.5-5.7 1.5 0 2.9.3 4 .9l2.5-1.1v3.7c.9.8 1.4 1.8 1.4 2.9 0 1-.4 1.9-1 2.6V17h-2.4l-.4-1c-.8.2-1.6.3-2.4.3h-1.5c-.9 0-1.7-.1-2.5-.3l-.4 1H7v-1.9c-1.7-.8-2.8-2.1-2.8-3.5z" fill="currentColor"/><path d="M10.6 9.5h3.6" stroke="var(--hb,#1c1f26)" stroke-width="1.5" stroke-linecap="round" opacity=".8"/><circle cx="17" cy="11.1" r=".95" fill="var(--hb,#1c1f26)"/>',
-  chart: '<path d="M3.4 14.6h3.6a.9.9 0 0 1 .9.9v4a.9.9 0 0 1-.9.9H3.4a.9.9 0 0 1-.9-.9v-4a.9.9 0 0 1 .9-.9zm6.8-4.3h3.6a.9.9 0 0 1 .9.9v8.3a.9.9 0 0 1-.9.9h-3.6a.9.9 0 0 1-.9-.9v-8.3a.9.9 0 0 1 .9-.9zm6.8-5.7h3.6a.9.9 0 0 1 .9.9v14a.9.9 0 0 1-.9.9H17a.9.9 0 0 1-.9-.9v-14a.9.9 0 0 1 .9-.9z" fill="currentColor"/>',
   coins: '<path d="M5 16.2 v2.6c0 1.7 3.1 3 7 3s7-1.3 7-3V16.2 z" fill="currentColor" opacity=".55"/><ellipse cx="12" cy="16.2" rx="7" ry="3" fill="currentColor" opacity=".8"/><path d="M5 11.6 v2.6c0 1.7 3.1 3 7 3s7-1.3 7-3V11.6 z" fill="currentColor" opacity=".7"/><ellipse cx="12" cy="11.6" rx="7" ry="3" fill="currentColor" opacity=".9"/><path d="M5 7 v2.6c0 1.7 3.1 3 7 3s7-1.3 7-3V7 z" fill="currentColor" opacity=".85"/><ellipse cx="12" cy="7" rx="7" ry="3" fill="currentColor" opacity="1"/><ellipse cx="12" cy="7" rx="3.4" ry="1.2" fill="var(--hb,#1c1f26)" opacity=".45"/>',
   safe: '<rect x="3" y="3.4" width="18" height="15.8" rx="2.4" fill="currentColor"/><rect x="5.5" y="5.9" width="13" height="10.8" rx="1.5" fill="var(--hb,#1c1f26)" opacity=".32"/><circle cx="11.2" cy="11.3" r="3.1" fill="none" stroke="var(--hb,#1c1f26)" stroke-width="1.6" opacity=".85"/><circle cx="11.2" cy="11.3" r=".95" fill="var(--hb,#1c1f26)" opacity=".85"/><path d="M15.2 11.3h1.8" stroke="var(--hb,#1c1f26)" stroke-width="1.6" stroke-linecap="round" opacity=".85"/><path d="M6.4 19.4v1.7m11.2-1.7v1.7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
   gold: '<path d="M2.4 18.8l1.9-4.8h6.4l1.9 4.8z" fill="currentColor"/><path d="M12.4 18.8l1.9-4.8h6.4l1.9 4.8z" fill="currentColor" opacity=".85"/><path d="M7.4 13.4l1.9-4.8h6.4l1.9 4.8z" fill="currentColor" opacity=".7"/><path d="M5.1 16.4h3.4M15.1 16.4h3.4M10.1 11h3.4" stroke="var(--hb,#1c1f26)" stroke-width="1.1" stroke-linecap="round" opacity=".45"/>',
@@ -7362,23 +7532,27 @@ var HUD_IC = {
   pound: '<circle cx="12" cy="12" r="10" fill="currentColor"/><circle cx="12" cy="12" r="7.4" fill="none" stroke="var(--hb,#1c1f26)" stroke-width="1.2" opacity=".5"/><text x="12" y="16.3" text-anchor="middle" font-size="12.5" font-weight="800" font-family="system-ui,Arial,sans-serif" fill="var(--hb,#1c1f26)">£</text>',
   trend: '<path d="M3 17.2l5.6-5.8 3.8 3.8L20.6 6.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.6 5.6h6.4v6.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 20.6h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".45"/>',
   gem: '<path d="M6.2 3.8h11.6l3.8 5.2L12 21 2.4 9z" fill="currentColor"/><path d="M2.4 9h19.2M9 9l3 12 3-12M9 9l-2.7-5.200M15 9l2.700-5.200" fill="none" stroke="var(--hb,#1c1f26)" stroke-width="1.1" opacity=".5" stroke-linejoin="round"/>',
-  crown: '<path d="M2.8 7.6l4.6 4.2L12 4.4l4.600 7.400 4.600-4.200-1.600 11.200H4.400z" fill="currentColor"/><path d="M5.600 21h12.800" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" opacity=".6"/>',
   house: '<path d="M12 3.200l9.200 7.800v8.600a1.400 1.400 0 0 1-1.400 1.400H15v-6.200H9V21H4.200a1.400 1.400 0 0 1-1.400-1.400V11z" fill="currentColor"/>',
   car: '<path d="M3.800 11l1.800-4.600A2.100 2.100 0 0 1 7.600 5h8.800a2.100 2.100 0 0 1 2 1.400L20.200 11c1 .3 1.600 1.200 1.600 2.200V17a1 1 0 0 1-1 1H19.200a2.100 2.100 0 0 1-4.200 0H9a2.100 2.100 0 0 1-4.200 0H3.200a1 1 0 0 1-1-1v-3.800c0-1 .6-1.900 1.600-2.200z" fill="currentColor"/><path d="M7 10.400l1-3h8l1 3z" fill="var(--hb,#1c1f26)" opacity=".5"/><circle cx="6.900" cy="18" r="1.700" fill="var(--hb,#1c1f26)"/><circle cx="17.100" cy="18" r="1.700" fill="var(--hb,#1c1f26)"/>',
   gift: '<rect x="3.200" y="8.800" width="17.600" height="4.200" rx="1.100" fill="currentColor"/><path d="M4.600 13.800h14.800v5.400a1.600 1.600 0 0 1-1.600 1.600H6.200a1.600 1.600 0 0 1-1.600-1.600z" fill="currentColor" opacity=".82"/><path d="M12 8.800v12" stroke="var(--hb,#1c1f26)" stroke-width="1.800" opacity=".55"/><path d="M12 8.800C9 8.800 7 7.600 7 6c0-1.500 2.200-2 3.600-.6zm0 0c3 0 5-1.200 5-2.800 0-1.500-2.200-2-3.600-.6z" fill="currentColor"/>',
   cart: '<path d="M2.400 3.800h2.800l.7 2.600" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.400 6.400h15.200l-2.200 8.200H7.900z" fill="currentColor"/><circle cx="9.600" cy="19" r="1.800" fill="currentColor"/><circle cx="17" cy="19" r="1.800" fill="currentColor"/>',
   target: '<circle cx="12" cy="12" r="9.200" fill="none" stroke="currentColor" stroke-width="2.100"/><circle cx="12" cy="12" r="5.400" fill="none" stroke="currentColor" stroke-width="2.100" opacity=".8"/><circle cx="12" cy="12" r="2.300" fill="currentColor"/>',
   receipt: '<path d="M5.600 2.800h12.800v18.400l-2.100-1.500-2.100 1.500-2.100-1.500-2.100 1.500-2.100-1.500-2.300 1.500z" fill="currentColor"/><path d="M8.800 8h6.400M8.800 11.600h6.400M8.800 15.200h3.800" stroke="var(--hb,#1c1f26)" stroke-width="1.600" stroke-linecap="round" opacity=".7"/>',
+  duffel: '<path d="M6.800 9.800C6.800 3.600 17.200 3.600 17.200 9.800" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M1.600 14.200c0-3 2.400-5.200 5.400-5.200h10c3 0 5.400 2.200 5.400 5.200s-2.400 5.800-5.400 5.800H7c-3 0-5.400-2.800-5.400-5.800z" fill="currentColor"/><path d="M3.800 11.300c5.600-1.500 10.800-1.500 16.400 0" fill="none" stroke="var(--hb,#1c1f26)" stroke-width="1" stroke-dasharray="1.200 1" opacity=".55"/><path d="M5.200 9.600v10.400M18.800 9.600v10.400" stroke="var(--hb,#1c1f26)" stroke-width=".9" opacity=".3"/><path d="M13.600 12.900c-.5-.7-1.200-.9-1.800-.9-1 0-1.800.5-1.800 1.300 0 2 3.800 1 3.800 3 0 .8-.8 1.400-1.900 1.400-.8 0-1.500-.3-2-.9M11.800 10.800v1.200m0 5.800v1.100" fill="none" stroke="var(--hb,#1c1f26)" stroke-width="1.500" stroke-linecap="round"/>',
+  bundle: '<rect x="4.200" y="4.600" width="17" height="11.600" rx="1.500" fill="currentColor" opacity=".5"/><rect x="2.400" y="7" width="17.600" height="11.800" rx="1.600" fill="currentColor"/><rect x="4.200" y="8.800" width="14" height="8.200" rx=".8" fill="none" stroke="var(--hb,#1c1f26)" stroke-width=".9" opacity=".5"/><circle cx="8.800" cy="12.900" r="2.600" fill="var(--hb,#1c1f26)" opacity=".8"/><rect x="13.400" y="5.800" width="4.200" height="14.200" rx="1" fill="var(--hb,#1c1f26)" opacity=".85"/><rect x="14.200" y="6.600" width="2.600" height="12.600" rx=".6" fill="currentColor" opacity=".9"/>',
+  sack: '<path d="M9 2.800l1.400 2.400h3.200L15 2.800c-1.800-.6-4.200-.6-6 0z" fill="currentColor"/><path d="M8.800 5.800h6.400" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"/><path d="M9.600 6.600C5.800 9 3.400 12.600 3.400 16c0 3.400 3.600 5.400 8.600 5.400s8.600-2 8.600-5.400c0-3.400-2.400-7-6.200-9.400z" fill="currentColor"/><path d="M13.600 12.400c-.5-.7-1.200-.9-1.800-.9-1 0-1.800.5-1.800 1.300 0 2 3.800 1 3.800 3 0 .8-.8 1.400-1.900 1.400-.8 0-1.500-.3-2-.9M11.800 10.300v1.200m0 5.800v1.100" fill="none" stroke="var(--hb,#1c1f26)" stroke-width="1.400" stroke-linecap="round" opacity=".85"/>',
+  handbag: '<path d="M8.200 9V7a3.800 3.800 0 0 1 7.600 0v2" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/><path d="M5 8.800h14a1.500 1.500 0 0 1 1.500 1.400l.9 8.600A2.200 2.200 0 0 1 19.200 21.200H4.800a2.200 2.200 0 0 1-2.200-2.400l.9-8.600A1.500 1.500 0 0 1 5 8.800z" fill="currentColor"/><path d="M3.200 13.200h17.600" stroke="var(--hb,#1c1f26)" stroke-width="1" opacity=".45"/><circle cx="12" cy="13.200" r="1.600" fill="var(--hb,#1c1f26)" opacity=".8"/>',
+  brief: '<path d="M8.600 7.400V5.800a1.800 1.800 0 0 1 1.800-1.800h3.200a1.800 1.800 0 0 1 1.800 1.800v1.600" fill="none" stroke="currentColor" stroke-width="1.800"/><rect x="2.600" y="7.400" width="18.800" height="13" rx="2.200" fill="currentColor"/><path d="M2.800 12.800h18.400" stroke="var(--hb,#1c1f26)" stroke-width="1.100" opacity=".5"/><rect x="10.200" y="11.400" width="3.600" height="2.800" rx=".7" fill="var(--hb,#1c1f26)" opacity=".85"/><path d="M6 8.200l1.500-2M18 8.200l-1.500-2" stroke="currentColor" stroke-width="1.100" opacity="0"/>',
+  wallet2: '<rect x="4.800" y="3.400" width="10.400" height="7" rx="1.100" transform="rotate(-9 10 7)" fill="currentColor" opacity=".7"/><rect x="7.400" y="3.800" width="10.400" height="7" rx="1.100" transform="rotate(7 12.600 7.300)" fill="currentColor" opacity=".5"/><path d="M3 9.800a2.400 2.400 0 0 1 2.400-2.400h13.200A2.400 2.400 0 0 1 21 9.800v8.400a2.400 2.400 0 0 1-2.400 2.400H5.400A2.400 2.400 0 0 1 3 18.200z" fill="currentColor"/><path d="M21 12.400h-5a2 2 0 0 0 0 4h5z" fill="var(--hb,#1c1f26)" opacity=".78"/><circle cx="16.200" cy="14.400" r=".9" fill="currentColor"/>',
+  stack: '<rect x="2.800" y="14.200" width="18.400" height="5.600" rx="1.200" fill="currentColor"/><rect x="3.600" y="9.600" width="16.800" height="5.200" rx="1.100" fill="currentColor" opacity=".78"/><rect x="4.400" y="5.200" width="15.200" height="5" rx="1" fill="currentColor" opacity=".56"/><circle cx="12" cy="17" r="1.700" fill="var(--hb,#1c1f26)" opacity=".8"/><path d="M6 17h1.800M16.200 17H18" stroke="var(--hb,#1c1f26)" stroke-width="1" stroke-linecap="round" opacity=".6"/>',
+  tote: '<path d="M8.600 8.400V6.800a3.400 3.400 0 0 1 6.800 0v1.600" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/><path d="M4.200 8.400h15.600l1.200 11.200a1.600 1.600 0 0 1-1.600 1.800H4.600A1.600 1.600 0 0 1 3 19.600z" fill="currentColor"/><path d="M13.700 13.200c-.5-.7-1.100-.9-1.700-.9-1 0-1.700.5-1.700 1.200 0 1.900 3.600.9 3.600 2.800 0 .8-.8 1.300-1.800 1.300-.8 0-1.400-.3-1.900-.8M12 11v1.100m0 5.600v1" fill="none" stroke="var(--hb,#1c1f26)" stroke-width="1.300" stroke-linecap="round" opacity=".85"/>',
   shield: '<path d="M12 2.600l8 3v6.200c0 4.800-3.400 8.200-8 9.600-4.600-1.400-8-4.800-8-9.600V5.600z" fill="currentColor"/><path d="M8.400 12l2.600 2.600 4.800-5" stroke="var(--hb,#1c1f26)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>',
-  rocket: '<path d="M12 2.400c3.600 2 5.400 5.400 5.200 9.200l2.200 2.800-.4 3.600-3-1.200H8l-3 1.200-.4-3.600 2.200-2.800C6.600 7.800 8.400 4.400 12 2.400z" fill="currentColor"/><circle cx="12" cy="10" r="2.200" fill="var(--hb,#1c1f26)" opacity=".65"/><path d="M10 19.400c.4 1.200 1 2 2 2.800 1-.8 1.600-1.600 2-2.800z" fill="currentColor" opacity=".7"/>',
-  star: '<path d="M12 2.800l2.700 5.600 6.100.9-4.400 4.300 1 6.100L12 16.800l-5.400 2.900 1-6.100L3.200 9.300l6.100-.9z" fill="currentColor"/>',
-  percent: '<circle cx="7.400" cy="7.400" r="3.200" fill="currentColor"/><circle cx="16.600" cy="16.600" r="3.200" fill="currentColor"/><path d="M18.800 4.400L5.200 19.600" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/>'
 };
 
 /* ---------- money counters (HUD) at the top right ---------- */
 var HUD_FNT = {heavy: 'Bowlby+One', light: 'Nunito:wght@600..800', block: 'Russo+One', free: 'Nunito:ital,wght@0,200..900;1,200..900'};
 var HUD_SWATCH = ['#b79cff', '#8fe3a1', '#6fe0d0', '#ffffff', '#ffb84d', '#ff7ab6', '#6fb7ff', '#ff7b7b'];
-var HUD_ICN = {coin: 'عملة', wallet: 'محفظة', bag: 'شنطة فلوس', cash: 'فلوس كاش', bank: 'بنك', card: 'كارت', piggy: 'حصّالة', chart: 'نمو', coins: 'عملات', safe: 'خزنة', gold: 'سبائك دهب', dollar: 'دولار', euro: 'يورو', pound: 'جنيه', trend: 'ارتفاع', gem: 'جوهرة', crown: 'تاج', house: 'بيت', car: 'عربية', gift: 'هدية', cart: 'مشتريات', target: 'هدف', receipt: 'فاتورة', shield: 'أمان', rocket: 'صاروخ', star: 'نجمة', percent: 'نسبة'};
+var HUD_ICN = {coin: 'عملة', wallet: 'محفظة', bag: 'شنطة فلوس', cash: 'فلوس كاش', bank: 'بنك', card: 'كارت', piggy: 'حصّالة', coins: 'عملات', safe: 'خزنة', gold: 'سبائك دهب', dollar: 'دولار', euro: 'يورو', pound: 'جنيه', trend: 'ارتفاع', gem: 'جوهرة', house: 'بيت', car: 'عربية', gift: 'هدية', cart: 'مشتريات', target: 'هدف', receipt: 'فاتورة', shield: 'أمان', duffel: 'شنطة الحرامية (GTA)', bundle: 'رزمة فلوس', sack: 'كيس فلوس', handbag: 'شنطة يد', brief: 'شنطة سامسونايت فلوس', wallet2: 'محفظة مفتوحة', stack: 'رزم فلوس مرصوصة', tote: 'شنطة تسوق'};
 var hudEls = {}, hudShown = {}, hudRaf = {}, hudFontOn = {}, hudOpen = 'h1', hudTimer = 0;
 var HUD_RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 var hudNf = {};
@@ -9320,8 +9494,8 @@ var SND_RULES = [
   ['.chip.del,#pbRm,#logClear,#clrNums,#aiClr,#sampleClear', 'delete'],
   ['#resetAll,#bgReset,#dvReset,#lyReset,#szReset,#catReset,#tbAuto,#icAppReset,#icWalReset,#sndReset', 'reset'],
   ['#btnDone,#efGo,#aiModS,#aiSet,#lgApply,#eman', 'save'],
-  ['#bkCopy,#prCopy', 'copy'], ['#bkcMake,#bkcRestore,#bkRestore', 'success'],
-  ['#eprint,#prPrint,#prTable,#prExp,#pbAll,#pbNone,#pbTitles', 'print'],
+  ['#bkCopy,#prCopy', 'copy'], ['#bkcMake,#bkcRestore,#bkRestore,#syMake,#syPick', 'success'],
+  ['#eprint,#prPrint,#prPdf,#prPdfBtn,#prPdfPrev,#prTable,#prExp,#pbAll,#pbNone,#pbTitles', 'print'],
   ['#aiSend', 'send'], ['.chip.mv,.bup,.bdn,.arrbtn', 'drag'],
   ['.pre,.hsw', 'color'], ['.role,.xc,.s2b,.chip,.seg button,.pzchip', 'option']
 ];
