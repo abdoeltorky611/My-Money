@@ -3109,6 +3109,13 @@ function load(){
   return seed();
 }
 var saveT = 0;
+var TAP = {x: 0, y: 0, t: 0, key: '', was: false}, TAPH = {};
+/* the tap is closed here, at the document, because leaving a number that was being typed in can shrink its pop-up and move the table, so the finger can come up over another element */
+document.addEventListener('pointerup', function(e){
+  var k = TAP.key; if (!k) return; TAP.key = '';
+  if (Math.abs(e.clientX - TAP.x) > 10 || Math.abs(e.clientY - TAP.y) > 10 || Date.now() - TAP.t > 900) return;
+  var f = TAPH[k]; if (f) f();
+}, true);
 var saveFirst = 0;
 /* write to storage once the hands pause (900 ms), never later than 4 s after the first change; leaving the app writes at once */
 function save(){
@@ -3478,13 +3485,22 @@ function valueCell(r, c){
     }
     inp._edit = enterEdit;
     /* the whole cell is the tap target (the read-only number ignores touches, so dragging on it scrolls the table instead of sliding the digits) */
-    td.addEventListener('pointerdown', function(e){ if (e.target.closest && e.target.closest('.xwrap')) return; td._was = td.classList.contains('act'); });
-    td.addEventListener('click', function(e){
-      if (e.target.closest && e.target.closest('.xwrap')) return;
+    /* a tap = finger down and up on the same cell without moving. It is judged on pointer-up (not on click): when the number being typed in loses focus the table may redraw between down and up, and that would swallow the click. A drag ends in pointercancel, so it only scrolls. */
+    var tapKey = r.id + '|' + c.id;
+    function tapGo(was){
       if (editing || !inp.readOnly) return;
-      if (td._was){ snd('field'); enterEdit(); }
+      if (was){ snd('field'); enterEdit(); }
       else { snd('box'); setActive(td); var a = (td._xw || td).querySelector('.xin'); if (a) setTimeout(function(){ if (actTd === td) try{ a.focus({preventScroll: true}); }catch(e){ a.focus(); } }, 30); }
-      td._was = false;
+    }
+    td.addEventListener('pointerdown', function(e){
+      if (e.target.closest && e.target.closest('.xwrap')) return;
+      TAP.x = e.clientX; TAP.y = e.clientY; TAP.t = Date.now(); TAP.key = tapKey; TAP.was = td.classList.contains('act');
+    });
+    TAPH[tapKey] = function(){ tapGo(TAP.was); };
+    td.addEventListener('click', function(e){
+      /* keyboard / assistive technology (a real tap already went through pointer-up) */
+      if (e.detail !== 0 || (e.target.closest && e.target.closest('.xwrap'))) return;
+      tapGo(td.classList.contains('act'));
     });
     inp.addEventListener('input', function(){
       r.cells[c.id] = inp.value.slice(0, 40);
