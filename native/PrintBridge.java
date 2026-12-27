@@ -202,67 +202,73 @@ public class PrintBridge {
     private class PdfJob {
         final JSONArray docs; final String name; final boolean share;
         final PdfDocument pdf = new PdfDocument();
-        int idx = 0, pageNo = 0;
+        int idx = 0, pageNo = 0; boolean done = false; WebView cur = null;
         final float d = act.getResources().getDisplayMetrics().density;
 
         PdfJob(JSONArray docs, String name, boolean share) { this.docs = docs; this.name = name; this.share = share; }
 
         void next() {
             try {
+                if (idx == 0) act.getWindow().getDecorView().postDelayed(new Runnable() { @Override public void run() { if (!done) { try { if (cur != null) cleanup((ViewGroup) act.getWindow().getDecorView(), cur); } catch (Throwable t) { } fail(new RuntimeException("timeout")); } } }, 150000);
                 if (idx >= docs.length()) { finish(); return; }
                 render(docs.getString(idx++));
             } catch (Throwable t) { fail(t); }
         }
 
         void fail(Throwable t) {
+            if (done) return; done = true;
             try { pdf.close(); } catch (Throwable e) { }
             cb("pdf", false, "", false, String.valueOf(t));
         }
 
+        /* The page is shown in a window of exactly one A4 sheet and scrolled one sheet at a time, so memory stays small however long the report is. */
         void render(String html) {
-            final int w = Math.round(794 * d);
+            final int w = Math.round(794 * d), hh = Math.round(1123 * d);
             final ViewGroup root = (ViewGroup) act.getWindow().getDecorView();
             final WebView wv = new WebView(act);
             WebSettings s = wv.getSettings();
             s.setJavaScriptEnabled(true);
             s.setAllowFileAccess(false);
+            wv.setVerticalScrollBarEnabled(false); wv.setHorizontalScrollBarEnabled(false);
             wv.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
             wv.setAlpha(0.01f);
             wv.setClickable(true);
             wv.setOnTouchListener(new View.OnTouchListener() { @Override public boolean onTouch(View v, android.view.MotionEvent e) { return true; } });
-            root.addView(wv, new FrameLayout.LayoutParams(w, Math.round(1123 * d), Gravity.TOP | Gravity.START));
+            cur = wv;
+            root.addView(wv, new FrameLayout.LayoutParams(w, hh, Gravity.TOP | Gravity.START));
             wv.setWebViewClient(new WebViewClient() {
                 @Override public void onPageFinished(final WebView view, String url) {
-                    view.postDelayed(new Runnable() { @Override public void run() { sized(root, view, w); } }, 1100);
+                    view.postDelayed(new Runnable() { @Override public void run() { start(root, view, w, hh); } }, 1200);
                 }
             });
             wv.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
         }
 
-        void sized(final ViewGroup root, final WebView wv, final int w) {
+        void start(final ViewGroup root, final WebView wv, final int w, final int hh) {
             try {
-                final int ch = Math.max(Math.round(1123 * d), Math.round(wv.getContentHeight() * d) + 4);
-                ViewGroup.LayoutParams lp = wv.getLayoutParams(); lp.height = ch; wv.setLayoutParams(lp);
-                wv.postDelayed(new Runnable() { @Override public void run() { draw(root, wv, w, ch); } }, 500);
+                final int total = Math.max(hh, Math.round(wv.getContentHeight() * d));
+                final int pages = Math.min(60, Math.max(1, (int) Math.ceil(total / (double) hh)));
+                shot(root, wv, w, hh, 0, pages);
             } catch (Throwable t) { cleanup(root, wv); fail(t); }
         }
 
-        void draw(ViewGroup root, WebView wv, int w, int ch) {
+        void shot(final ViewGroup root, final WebView wv, final int w, final int hh, final int p, final int pages) {
+            if (p >= pages) { cleanup(root, wv); next(); return; }
             try {
-                final float ph = w * 842f / 595f, sc = 595f / w;
-                int pages = Math.max(1, (int) Math.ceil(ch / ph));
-                for (int p = 0; p < pages; p++) {
-                    PdfDocument.PageInfo pi = new PdfDocument.PageInfo.Builder(595, 842, ++pageNo).create();
-                    PdfDocument.Page pg = pdf.startPage(pi);
-                    Canvas c = pg.getCanvas();
-                    c.scale(sc, sc);
-                    c.translate(0, -p * ph);
-                    c.clipRect(0, p * ph, w, (p + 1) * ph);
-                    wv.draw(c);
-                    pdf.finishPage(pg);
-                }
-                cleanup(root, wv);
-                next();
+                wv.scrollTo(0, p * hh);
+                wv.postDelayed(new Runnable() {
+                    @Override public void run() {
+                        try {
+                            PdfDocument.PageInfo pi = new PdfDocument.PageInfo.Builder(595, 842, ++pageNo).create();
+                            PdfDocument.Page pg = pdf.startPage(pi);
+                            Canvas c = pg.getCanvas();
+                            c.scale(595f / w, 842f / hh);
+                            wv.draw(c);
+                            pdf.finishPage(pg);
+                            shot(root, wv, w, hh, p + 1, pages);
+                        } catch (Throwable t) { cleanup(root, wv); fail(t); }
+                    }
+                }, 380);
             } catch (Throwable t) { cleanup(root, wv); fail(t); }
         }
 
@@ -271,11 +277,12 @@ public class PrintBridge {
         }
 
         void finish() {
+            if (done) return; done = true;
             final File f = new File(cacheDir(), name + ".pdf");
             try {
                 FileOutputStream os = new FileOutputStream(f);
                 pdf.writeTo(os); os.close(); pdf.close();
-            } catch (Throwable t) { fail(t); return; }
+            } catch (Throwable t) { done = false; fail(t); return; }
             new Thread(new Runnable() {
                 @Override public void run() {
                     try {

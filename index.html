@@ -41,7 +41,7 @@ body.gbg .wash{display:none}
 .top #btnDone{margin-left:auto}
 .top #btnDone:not([hidden])+h1{margin-left:0}
 .top[data-bm="open"] h1{opacity:0; transform:translateX(10px); pointer-events:none}
-.logob{position:relative; display:block; width:46px; height:46px; padding:0; border:0; background:none; border-radius:22%; cursor:pointer; -webkit-tap-highlight-color:transparent; box-shadow:0 6px 16px -6px rgba(0,0,0,.5),0 0 0 1.5px color-mix(in srgb,#fff 70%,transparent)}
+.logob{position:relative; display:block; width:var(--logo-sz,46px); height:var(--logo-sz,46px); padding:0; border:0; background:none; border-radius:22%; cursor:pointer; -webkit-tap-highlight-color:transparent; box-shadow:0 6px 16px -6px rgba(0,0,0,.5),0 0 0 1.5px color-mix(in srgb,#fff 70%,transparent)}
 .logob .logo{position:absolute; inset:0; box-shadow:none; transition:opacity calc(.3s*var(--bms)) ease,transform calc(.45s*var(--bms)) cubic-bezier(.3,1.35,.5,1)}
 .lg-wal{opacity:0; transform:scale(.55) rotate(-12deg)}
 .top[data-bm="open"] .lg-wal{opacity:1; transform:none}
@@ -98,8 +98,8 @@ body.blm #tbl td[data-bk]{cursor:pointer; outline:1.5px dashed color-mix(in srgb
 .icbt div{display:flex; flex-wrap:wrap; gap:6px}
 .icbt .btn{padding:8px 12px; min-height:40px}
 h1{margin:0; font-family:var(--f-body); font-weight:800; font-size:clamp(26px,6vw,34px); line-height:1.2; color:var(--head); letter-spacing:.2px}
-.gear{flex:none; display:grid; place-items:center; width:48px; height:48px; padding:0; border-radius:50%; border:1.5px solid var(--line); background:var(--surface); color:var(--head); cursor:pointer; box-shadow:var(--shadow)}
-.gear svg{width:26px; height:26px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; transition:transform .6s cubic-bezier(.3,.7,.2,1)}
+.gear{flex:none; display:grid; place-items:center; width:var(--gear-sz,48px); height:var(--gear-sz,48px); padding:0; border-radius:50%; border:1.5px solid var(--line); background:var(--surface); color:var(--head); cursor:pointer; box-shadow:var(--shadow)}
+.gear svg{width:calc(var(--gear-sz,48px)*.54); height:calc(var(--gear-sz,48px)*.54); stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; transition:transform .6s cubic-bezier(.3,.7,.2,1)}
 .gear:hover svg,.gear[aria-expanded="true"] svg{transform:rotate(90deg)}
 .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 18px; border-radius:999px;
   border:1.5px solid var(--line); background:var(--surface); color:var(--ink); font:700 15px var(--f-body); cursor:pointer}
@@ -489,7 +489,7 @@ textarea{width:100%; min-height:92px; padding:10px; border-radius:12px; border:1
 .row2{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
 
 /* app logo */
-.logo{flex:none; width:46px; height:46px; border-radius:22%; object-fit:cover; box-shadow:0 6px 16px -6px rgba(0,0,0,.5),0 0 0 1.5px color-mix(in srgb,#fff 70%,transparent)}
+.logo{flex:none; width:var(--logo-sz,46px); height:var(--logo-sz,46px); border-radius:22%; object-fit:cover; box-shadow:0 6px 16px -6px rgba(0,0,0,.5),0 0 0 1.5px color-mix(in srgb,#fff 70%,transparent)}
 
 /* quick light / dark switch */
 .modebar{display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:5px; border-radius:18px; border:1.5px solid var(--line); background:color-mix(in srgb,var(--head) 6%,var(--surface))}
@@ -1753,6 +1753,8 @@ html[data-gfx="extreme"] svg,html[data-gfx="sigma"] svg,html[data-gfx="ultra"] s
         <p class="help">اختار النوع اللي عايز تضبطه. كل نوع بيحتفظ بإعداداته لوحده.</p>
       </div>
       <div class="sec"><label class="rg" for="dvZ"><span>تكبير الواجهة</span><input type="range" id="dvZ" min="60" max="160" step="5"><output id="dvZV"></output></label></div>
+      <div class="sec"><label class="rg" for="dvG"><span>حجم ترس الإعدادات</span><input type="range" id="dvG" min="36" max="120" step="2"><output id="dvGV"></output></label></div>
+      <div class="sec"><label class="rg" for="dvI"><span>حجم أيقونة التطبيق</span><input type="range" id="dvI" min="30" max="120" step="2"><output id="dvIV"></output></label></div>
       <div class="sec"><label class="rg" for="dvW"><span>عرض المحتوى</span><input type="range" id="dvW" min="320" max="1800" step="20"><output id="dvWV"></output></label></div>
       <div class="sec"><label class="sw" for="dvPz"><span>تكبير بإصبعين (Pinch zoom) في وضع التابلت والـ Desktop</span><input type="checkbox" id="dvPz"></label>
         <p class="help">زي ما بتكبّر في المتصفح: تكبّر وتصغّر الواجهة كلها بإصبعين. بيظهر زرار صغير تحت لإرجاع الحجم الطبيعي.</p></div>
@@ -2703,7 +2705,7 @@ function sanitizeMods(m){
 }
 /* device modes: p = phone, t = tablet, d = desktop. z = interface zoom %, w = content width in px (0 = full width), c = 2 columns */
 var DEV_NAMES = {p: 'phone', t: 'tablet', d: 'desktop'};
-var DEV_DEF = {p: {z: 100, w: 480, c: 0}, t: {z: 100, w: 900, c: 0}, d: {z: 100, w: 1240, c: 1}};
+var DEV_DEF = {p: {z: 100, w: 480, c: 0, g: 48, i: 46}, t: {z: 100, w: 900, c: 0, g: 48, i: 46}, d: {z: 100, w: 1240, c: 1, g: 48, i: 46}};
 /* the category chips under the amount in the cell editor: how many show per group (0 = all) and how big they are */
 function sanitizePc(x){
   x = x && typeof x === 'object' ? x : {};
@@ -2733,7 +2735,7 @@ function sanitizeDev(x){
   Object.keys(DEV_DEF).forEach(function(k){
     var s = x[k] && typeof x[k] === 'object' ? x[k] : {}, d = DEV_DEF[k];
     var w = s.w === 0 ? 0 : Math.round(clampN(s.w, 320, 1800, d.w) / 20) * 20;
-    out[k] = {z: Math.round(clampN(s.z, 60, 160, d.z) / 5) * 5, w: w, c: k === 'p' ? 0 : (s.c === 1 || s.c === 0 ? s.c : d.c)};
+    out[k] = {z: Math.round(clampN(s.z, 60, 160, d.z) / 5) * 5, w: w, c: k === 'p' ? 0 : (s.c === 1 || s.c === 0 ? s.c : d.c), g: Math.round(clampN(s.g, 36, 120, d.g)), i: Math.round(clampN(s.i, 30, 120, d.i))};
   });
   return out;
 }
@@ -5057,7 +5059,7 @@ var VIEW_BN = {
   stats: ['إظهار الصندوقين', 'نمط الصندوقين', 'شكل الحواف', 'الترتيب', 'الألوان', 'خط الصندوقين', 'حجم الخط', 'سجل الحركة'],
   sound: ['تشغيل الأصوات', 'مستوى الصوت', 'صوت كل حركة', 'الاهتزاز'],
   gfx: ['جودة الجرافيك والدقة', 'معدل الفريمات', 'سرعة الحركة وطابعها', 'حزم الأنيميشن', 'تأثير تعديل الرقم', 'إعادة الضبط'],
-  device: ['لغة التطبيق', 'وضع التطبيق', 'نوع الشاشة اللي بتعدّله', 'تكبير الواجهة', 'عرض المحتوى', 'الأعمدة وإعادة الضبط'],
+  device: ['لغة التطبيق', 'وضع التطبيق', 'نوع الشاشة اللي بتعدّله', 'تكبير الواجهة', 'حجم ترس الإعدادات', 'حجم أيقونة التطبيق', 'عرض المحتوى', 'الأعمدة وإعادة الضبط'],
   privacy: ['تغبيش الأرقام', 'أيقونة التطبيق والمحفظة'],
   print: ['طباعة الجدول', 'ملخص المصروفات', 'تقرير PDF كامل', 'ملاحظة الطباعة'],
   backup: ['ملف المزامنة', 'كود استرجاع قصير', 'نسخة كاملة بالصور', 'إعادة ضبط']
@@ -5808,6 +5810,21 @@ document.addEventListener('keydown', function(e){
   else if (ed.classList.contains('open')) closeExp();
   else if (actTd){ clearActive(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
 });
+/* the phone's back gesture / button: close whatever is open on top, one layer at a time. Returns true when something was closed; the phone app then only goes to the background (never quits) when nothing is open */
+window.__mmBack = function(){
+  try{
+    if (!$('trov').hidden){ closeTr(); return true; }
+    if (!$('aiov').hidden){ closeAssistant(); return true; }
+    if (!$('printov').hidden){ closePrint(); return true; }
+    if (drawer.classList.contains('open')){ var b = $('dback'); if (b && !b.hidden && b.offsetParent !== null) b.click(); else closeDrawer(); return true; }
+    if (sd.classList.contains('open')){ closeStats(); return true; }
+    if (ed.classList.contains('open')){ closeExp(); return true; }
+    if (actTd){ clearActive(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); return true; }
+    if (editing){ setEditing(false); return true; }
+    if ($('bmenu') && $('top') && $('top').dataset.bm === 'open' && typeof blSetMenu === 'function'){ blSetMenu(false); return true; }
+  }catch(e){}
+  return false;
+};
 
 /* ---------- controls ---------- */
 function confirmBtn(btn, action){
@@ -7099,6 +7116,7 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(
 /* ---------- rich reports: the app's own stylesheet, theme variables and real elements, so the print looks like the app ---------- */
 function appStyles(){ var s = ''; Array.prototype.forEach.call(document.querySelectorAll('style'), function(e){ s += e.textContent + '\n'; }); return s; }
 i18nAdd({"تقرير PDF كامل": "Full PDF report", "ملف PDF واحد فيه: الجدول بالعدّادات، ملخص المصروفات، ملخص الدخل، وقايمة التحويلات (بالفترة المختارة فوق). بيتحفظ في التنزيلات وتقدر تبعته لأي تطبيق.": "One PDF file with: the table with its counters, the expenses summary, the income summary and the transfers list (for the period chosen above). It is saved in Downloads and you can send it to any app.", "مشاركة كـ PDF": "Share as PDF", "معاينة التقرير الكامل": "Preview the full report", "ملف المزامنة": "Sync file", "ملف واحد فيه كل بياناتك (الجدول والإعدادات والصور والسجل والتحويلات) من غير حد للحجم. نزّله على جهازك وابعته للموبايل التاني، وهناك اضغط «استرجاع من ملف». مفتاح الذكاء الاصطناعي عمره ما بيتحط فيه.": "One file with all your data (table, settings, photos, history and transfers), with no size limit. Save it on your device and send it to the other phone, then tap \"Restore from file\" there. The AI key is never put in it.", "تنزيل ملف المزامنة": "Download sync file", "استرجاع من ملف": "Restore from file"});
+i18nAdd({"حجم ترس الإعدادات":"Settings gear size","حجم أيقونة التطبيق":"App icon size"});
 var PRINT_CSS = '@page{size:A4;margin:10mm}html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:var(--bgb)!important}' +
   '*{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important;transition:none!important}' +
   '.app{max-width:640px!important;margin:0 auto!important;padding:8px 12px 20px!important}.top{margin-bottom:10px}.top h1{margin-left:0!important}' +
@@ -9664,6 +9682,7 @@ function applyDev(){
   document.documentElement.dataset.pz = pinchOn() ? '1' : '0';
   var zz = Math.round(i.zoom * pinchZ * 1000) / 1000;
   if (app){ app.style.zoom = zz === 1 ? '' : String(zz); app.style.maxWidth = i.width ? i.width + 'px' : 'none'; app.dataset.cols = String(i.cols); }
+  document.documentElement.style.setProperty('--gear-sz', (i.profile.g || 48) + 'px'); document.documentElement.style.setProperty('--logo-sz', (i.profile.i || 46) + 'px');
   syncDevUI();
   if (typeof fit === 'function') fit();
 }
@@ -9693,10 +9712,12 @@ function buildDevModes(){
 }
 function initDevRest(){
   bindRange('dvZ', function(){ return state.dev[dvEd || devKey()].z; }, function(v){ state.dev[dvEd].z = v; applyDev(); }, function(v){ return v + '%'; });
+  bindRange('dvG', function(){ return state.dev[dvEd || devKey()].g; }, function(v){ state.dev[dvEd].g = v; applyDev(); }, function(v){ return v + 'px'; });
+  bindRange('dvI', function(){ return state.dev[dvEd || devKey()].i; }, function(v){ state.dev[dvEd].i = v; applyDev(); }, function(v){ return v + 'px'; });
   bindRange('dvW', function(){ return state.dev[dvEd || devKey()].w || 1800; }, function(v){ state.dev[dvEd].w = v >= 1800 ? 0 : v; applyDev(); }, function(v){ return v >= 1800 ? L('كامل العرض', 'Full width') : v + 'px'; });
   $('dvReset').addEventListener('click', function(){
     var k = dvEd || devKey(), old = JSON.stringify(state.dev[k]);
-    state.dev[k] = {z: DEV_DEF[k].z, w: DEV_DEF[k].w, c: DEV_DEF[k].c}; applyDev(); save(); painters.forEach(function(p){ p(); });
+    state.dev[k] = {z: DEV_DEF[k].z, w: DEV_DEF[k].w, c: DEV_DEF[k].c, g: DEV_DEF[k].g, i: DEV_DEF[k].i}; applyDev(); save(); painters.forEach(function(p){ p(); });
     toast(L('اترجّع الافتراضي', 'Back to default'), {label: L('تراجع', 'Undo'), fn: function(){ state.dev[k] = JSON.parse(old); applyDev(); save(); painters.forEach(function(p){ p(); }); }});
   });
   window.addEventListener('resize', function(){ clearTimeout(dvT); dvT = setTimeout(applyDev, 120); });

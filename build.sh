@@ -129,9 +129,24 @@ cp native/PrintBridge.java "$JAVA_DIR/PrintBridge.java"
 cp native/MainActivity.java "$JAVA_DIR/MainActivity.java"
 echo "native bridge copied"
 
-# 5) same signing key every time, so a new APK installs over the old one and keeps your data
+# 5) same signing key every time, so a new APK installs over the old one and keeps your data.
+#    The key is set explicitly in the Gradle file (the default ~/.android location was being ignored and a fresh random key was used each build).
 mkdir -p ~/.android
 cp debug.keystore ~/.android/debug.keystore
+cp debug.keystore android/app/mymoney-debug.keystore
+cat >> android/app/build.gradle <<'GRADLE'
+
+android {
+    signingConfigs {
+        debug {
+            storeFile file('mymoney-debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+}
+GRADLE
 
 if [ -n "${SKIP_GRADLE:-}" ]; then echo "skipping gradle"; exit 0; fi
 
@@ -142,4 +157,10 @@ chmod +x gradlew
 ./gradlew assembleDebug --no-daemon
 cd ..
 cp android/app/build/outputs/apk/debug/app-debug.apk MyMoney.apk
+# stop the build if the APK is not signed with the fixed key (otherwise it could not update the installed app)
+WANT=$(keytool -list -v -keystore debug.keystore -storepass android 2>/dev/null | grep -m1 'SHA256:' | sed 's/.*SHA256: *//' || true)
+APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+GOT=$("$APKSIGNER" verify --print-certs MyMoney.apk 2>/dev/null | grep -m1 'SHA-256 digest' | sed 's/.*: *//' | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//' || true)
+echo "keystore SHA256: $WANT"; echo "apk cert   SHA256: $GOT"
+[ -n "$WANT" ] && [ "$WANT" = "$GOT" ] || { echo "APK is NOT signed with the fixed key"; exit 1; }
 echo "APK ready: MyMoney.apk"
