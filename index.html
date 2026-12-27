@@ -5091,6 +5091,8 @@ function syncGroupDom(){
   Array.prototype.slice.call(document.querySelectorAll('#drawer [data-gid]')).forEach(function(el){
     if (want['g:' + el.dataset.gid]) return;
     if (el.classList.contains('view') && !el.hidden) lost = true;
+    /* the entries that were inside this menu go back to the main menu first, otherwise they would be deleted together with it */
+    Array.prototype.slice.call(el.querySelectorAll('.mi:not([data-gid])')).forEach(function(m){ $('vMenu').appendChild(m); });
     el.remove(); delete VIEWS['g:' + el.dataset.gid];
   });
   Object.keys(want).forEach(function(key){
@@ -9682,7 +9684,9 @@ function applyDev(){
   document.documentElement.dataset.pz = pinchOn() ? '1' : '0';
   var zz = Math.round(i.zoom * pinchZ * 1000) / 1000;
   if (app){ app.style.zoom = zz === 1 ? '' : String(zz); app.style.maxWidth = i.width ? i.width + 'px' : 'none'; app.dataset.cols = String(i.cols); }
-  document.documentElement.style.setProperty('--gear-sz', (i.profile.g || 48) + 'px'); document.documentElement.style.setProperty('--logo-sz', (i.profile.i || 46) + 'px');
+  /* the sliders are real on-screen sizes: divide by the interface zoom, so a small-looking tablet layout on a phone still gets a gear and icon of the size chosen */
+  var zf = Math.max(.25, i.zoom || 1);
+  document.documentElement.style.setProperty('--gear-sz', Math.min(260, Math.round((i.profile.g || 48) / zf)) + 'px'); document.documentElement.style.setProperty('--logo-sz', Math.min(260, Math.round((i.profile.i || 46) / zf)) + 'px');
   syncDevUI();
   if (typeof fit === 'function') fit();
 }
