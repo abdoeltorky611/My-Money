@@ -7169,7 +7169,7 @@ function printHead(withHud, unblur){
   }
   return '<header class="top' + (hd ? ' hasHud' : '') + '"' + (hd ? ' data-hth="' + esc(state.hud.th) + '"' : '') + ' data-bs="' + esc($('top').getAttribute('data-bs') || 'glass') + '"><h1 dir="ltr" lang="en">My money</h1>' + hd + '</header>';
 }
-var PRINT_FIT = '<scr' + 'ipt>(function(){var w=document.querySelector(".sheet-wrap");if(!w)return;function fit(){w.style.zoom="";w.style.margin="0 auto";var ap=document.querySelector(".app")||document.body,cs=getComputedStyle(ap),a=ap.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0)-14,n=parseFloat(w.dataset.nat)||w.offsetWidth,z=a>0&&n>0?Math.min(3,a/n):1,h0=w.offsetHeight,o=0,k=ap.children,i;for(i=0;i<k.length;i++){if(k[i].classList.contains("pgbrk"))break;if(k[i]!==w)o+=k[i].offsetHeight+12}var av=1047-o-96;if(h0>0&&av>120)z=Math.min(z,av/h0);w.style.zoom=z.toFixed(4)}fit();addEventListener("resize",fit);addEventListener("beforeprint",fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit)})()</scr' + 'ipt>';
+var PRINT_FIT = '<scr' + 'ipt>(function(){var w=document.querySelector(".sheet-wrap");if(!w)return;function fit(){w.style.zoom="";w.style.margin="0 auto";var ap=document.querySelector(".app")||document.body,cs=getComputedStyle(ap),a=ap.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0)-14,n=parseFloat(w.dataset.nat)||w.offsetWidth,z=a>0&&n>0?Math.min(3,a/n):1,h0=w.offsetHeight,o=0,k=ap.children,i;for(i=0;i<k.length;i++){if(k[i].classList.contains("pgbrk"))break;if(k[i]!==w)o+=k[i].offsetHeight+12}var av=1047-o-40;if(h0>0&&av>120)z=Math.min(z,av/h0);w.style.zoom=z.toFixed(4)}fit();addEventListener("resize",fit);addEventListener("beforeprint",fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit)})()</scr' + 'ipt>';
 function tableReport(){
   var o = pr.o, title = 'My money · ' + L('الجدول', 'Table');
   var src = $('wrap'), wrap = src.cloneNode(true);
@@ -7182,7 +7182,9 @@ function tableReport(){
   /* the table is printed exactly as wide as it is on the screen (custom column widths, big fonts and all), then the page scales it to fit, so nothing is cut off */
   var tb = src.querySelector('#tbl'), nat = Math.max(280, Math.min(4000, Math.ceil(tb ? tb.offsetWidth : 0) || 0));
   wrap.style.setProperty('width', nat + 'px', 'important'); wrap.style.setProperty('max-width', 'none', 'important'); wrap.dataset.nat = String(nat);
-  var html = printHead(o.hud, o.unblur) + '<p class="pnote">' + esc(stamp()) + '</p>' + wrap.outerHTML + boxes + PRINT_FIT;
+  /* page 1 = the table alone at its on-screen size; page 2 = the counters, then the income / expense boxes */
+  var hh = o.hud ? printHead(true, o.unblur) : '', after = (/hasHud/.test(hh) ? hh : '') + boxes;
+  var html = printHead(false, o.unblur) + '<p class="pnote">' + esc(stamp()) + '</p>' + wrap.outerHTML + (after ? '<div class="pgbrk"></div>' + after : '') + PRINT_FIT;
   return {title: title, html: styledDoc(title, html, bodyClasses(o.unblur))};
 }
 function printCharts(agg, rg, unit, kind){
