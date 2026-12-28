@@ -127,6 +127,10 @@ JAVA_DIR=android/app/src/main/java/com/abdo/mymoney
 mkdir -p "$JAVA_DIR"
 cp native/PrintBridge.java "$JAVA_DIR/PrintBridge.java"
 cp native/MainActivity.java "$JAVA_DIR/MainActivity.java"
+# PdfExporter must live in package android.print (its callbacks have package-private constructors)
+PRINT_DIR=android/app/src/main/java/android/print
+mkdir -p "$PRINT_DIR"
+cp native/PdfExporter.java "$PRINT_DIR/PdfExporter.java"
 echo "native bridge copied"
 
 # 5) same signing key every time, so a new APK installs over the old one and keeps your data.

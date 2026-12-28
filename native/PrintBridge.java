@@ -4,8 +4,6 @@ import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Canvas;
-import android.graphics.pdf.PdfDocument;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -188,104 +186,90 @@ public class PrintBridge {
         }).start();
     }
 
-    /* ---------- real PDF from HTML pages (each page starts on a new sheet) ---------- */
+    /* ---------- real PDF: Chromium's own print engine writes the file (vector text, real page breaks, tiny memory) ---------- */
     @JavascriptInterface
     public void pdf(final String docsJson, final String title, final boolean share) {
         act.runOnUiThread(new Runnable() {
             @Override public void run() {
-                try { new PdfJob(new JSONArray(docsJson), clean(title, "My money"), share).next(); }
-                catch (Throwable t) { cb("pdf", false, "", false, String.valueOf(t)); }
+                try {
+                    JSONArray a = new JSONArray(docsJson);
+                    new PdfJob(a.getString(0), clean(title, "My money"), share).start();
+                } catch (Throwable t) { cb("pdf", false, "", false, String.valueOf(t)); }
             }
         });
     }
 
     private class PdfJob {
-        final JSONArray docs; final String name; final boolean share;
-        final PdfDocument pdf = new PdfDocument();
-        int idx = 0, pageNo = 0; boolean done = false; WebView cur = null;
-        final float d = act.getResources().getDisplayMetrics().density;
+        final String html, name; final boolean share;
+        boolean done = false; WebView wv; int tries = 0;
+        final android.os.Handler hd = new android.os.Handler(android.os.Looper.getMainLooper());
 
-        PdfJob(JSONArray docs, String name, boolean share) { this.docs = docs; this.name = name; this.share = share; }
+        PdfJob(String html, String name, boolean share) { this.html = html; this.name = name; this.share = share; }
 
-        void next() {
-            try {
-                if (idx == 0) act.getWindow().getDecorView().postDelayed(new Runnable() { @Override public void run() { if (!done) { try { if (cur != null) cleanup((ViewGroup) act.getWindow().getDecorView(), cur); } catch (Throwable t) { } fail(new RuntimeException("timeout")); } } }, 150000);
-                if (idx >= docs.length()) { finish(); return; }
-                render(docs.getString(idx++));
-            } catch (Throwable t) { fail(t); }
-        }
-
-        void fail(Throwable t) {
-            if (done) return; done = true;
-            try { pdf.close(); } catch (Throwable e) { }
-            cb("pdf", false, "", false, String.valueOf(t));
-        }
-
-        /* The page is shown in a window of exactly one A4 sheet and scrolled one sheet at a time, so memory stays small however long the report is. */
-        void render(String html) {
-            final int w = Math.round(794 * d), hh = Math.round(1123 * d);
+        void start() {
             final ViewGroup root = (ViewGroup) act.getWindow().getDecorView();
-            final WebView wv = new WebView(act);
+            final float d = act.getResources().getDisplayMetrics().density;
+            final int w = Math.round(794 * d), h = Math.round(1123 * d);
+            wv = new WebView(act);
             WebSettings s = wv.getSettings();
             s.setJavaScriptEnabled(true);
             s.setAllowFileAccess(false);
-            wv.setVerticalScrollBarEnabled(false); wv.setHorizontalScrollBarEnabled(false);
-            wv.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
             wv.setAlpha(0.01f);
-            wv.setClickable(true);
-            wv.setOnTouchListener(new View.OnTouchListener() { @Override public boolean onTouch(View v, android.view.MotionEvent e) { return true; } });
-            cur = wv;
-            root.addView(wv, new FrameLayout.LayoutParams(w, hh, Gravity.TOP | Gravity.START));
+            wv.setEnabled(false);
+            /* behind the app (index 0): it never takes a touch and the person never sees it */
+            root.addView(wv, 0, new FrameLayout.LayoutParams(w, h, Gravity.TOP | Gravity.START));
+            hd.postDelayed(new Runnable() { @Override public void run() { if (!done) fail("timeout"); } }, 90000);
             wv.setWebViewClient(new WebViewClient() {
-                @Override public void onPageFinished(final WebView view, String url) {
-                    view.postDelayed(new Runnable() { @Override public void run() { start(root, view, w, hh); } }, 1200);
-                }
+                @Override public void onPageFinished(WebView view, String url) { waitFonts(); }
             });
             wv.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
         }
 
-        void start(final ViewGroup root, final WebView wv, final int w, final int hh) {
+        /* wait (up to ~4 s) until the embedded fonts are decoded, then let the page's fit script run once more */
+        void waitFonts() {
+            if (done) return;
             try {
-                final int total = Math.max(hh, Math.round(wv.getContentHeight() * d));
-                final int pages = Math.min(60, Math.max(1, (int) Math.ceil(total / (double) hh)));
-                shot(root, wv, w, hh, 0, pages);
-            } catch (Throwable t) { cleanup(root, wv); fail(t); }
-        }
-
-        void shot(final ViewGroup root, final WebView wv, final int w, final int hh, final int p, final int pages) {
-            if (p >= pages) { cleanup(root, wv); next(); return; }
-            try {
-                wv.scrollTo(0, p * hh);
-                wv.postDelayed(new Runnable() {
-                    @Override public void run() {
-                        try {
-                            PdfDocument.PageInfo pi = new PdfDocument.PageInfo.Builder(595, 842, ++pageNo).create();
-                            PdfDocument.Page pg = pdf.startPage(pi);
-                            Canvas c = pg.getCanvas();
-                            c.scale(595f / w, 842f / hh);
-                            wv.draw(c);
-                            pdf.finishPage(pg);
-                            shot(root, wv, w, hh, p + 1, pages);
-                        } catch (Throwable t) { cleanup(root, wv); fail(t); }
+                wv.evaluateJavascript("(document.fonts&&document.fonts.status)||'x'", new android.webkit.ValueCallback<String>() {
+                    @Override public void onReceiveValue(String v) {
+                        if (done) return;
+                        boolean ok = v != null && (v.contains("loaded") || v.contains("\"x\""));
+                        if (!ok && ++tries < 14) hd.postDelayed(new Runnable() { @Override public void run() { waitFonts(); } }, 300);
+                        else hd.postDelayed(new Runnable() { @Override public void run() { export(); } }, 500);
                     }
-                }, 380);
-            } catch (Throwable t) { cleanup(root, wv); fail(t); }
+                });
+            } catch (Throwable t) { fail(t); }
         }
 
-        void cleanup(ViewGroup root, WebView wv) {
-            try { root.removeView(wv); wv.destroy(); } catch (Throwable t) { }
-        }
-
-        void finish() {
-            if (done) return; done = true;
-            final File f = new File(cacheDir(), name + ".pdf");
+        void export() {
+            if (done) return;
             try {
-                FileOutputStream os = new FileOutputStream(f);
-                pdf.writeTo(os); os.close(); pdf.close();
-            } catch (Throwable t) { done = false; fail(t); return; }
+                final File f = new File(cacheDir(), name + ".pdf");
+                if (f.exists()) f.delete();
+                PrintDocumentAdapter ad = wv.createPrintDocumentAdapter(name);
+                android.print.PdfExporter.export(ad, f, new android.print.PdfExporter.Done() {
+                    @Override public void ok() { finish(f); }
+                    @Override public void fail(String e) { PdfJob.this.fail(e); }
+                });
+            } catch (Throwable t) { fail(t); }
+        }
+
+        void fail(Object t) {
+            if (done) return; done = true;
+            cleanup();
+            cb("pdf", false, "", false, String.valueOf(t));
+        }
+
+        void cleanup() {
+            try { ViewGroup p = (ViewGroup) wv.getParent(); if (p != null) p.removeView(wv); wv.destroy(); } catch (Throwable t) { }
+        }
+
+        void finish(final File f) {
+            if (done) return; done = true;
+            cleanup();
             new Thread(new Runnable() {
                 @Override public void run() {
                     try {
+                        if (f.length() < 200) throw new Exception("empty pdf");
                         copyToDownloads(f, name + ".pdf", "application/pdf");
                         cb("pdf", true, name + ".pdf", share, "");
                         if (share) shareFile(f, "application/pdf", name + ".pdf");
