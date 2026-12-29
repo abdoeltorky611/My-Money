@@ -689,6 +689,8 @@ html.aion .app{padding-bottom:calc(min(66vh,620px) + 20px)}
 .sli.off{opacity:.55}
 .sli.off .amt{text-decoration:line-through}
 .sli .xb2.mvb{margin-inline-start:6px; border-color:var(--tr); color:var(--tr)}
+.sli .xb2.rvb{margin-inline-start:6px; border-color:var(--down); color:var(--down)}
+.sli .xb2.rvb.arm{background:var(--down); color:#fff}
 .sli .xb2{margin-top:6px; min-height:30px; padding:0 10px; border-radius:999px; border:1.5px solid var(--line); background:none; color:var(--ink2); font:700 11.5px var(--f-body); cursor:pointer}
 .empty{margin:14px 0 0; padding:16px; text-align:center; border:1.5px dashed var(--line); border-radius:14px; color:var(--ink2); font:600 14px/1.6 var(--f-body)}
 .sec .btn.more{width:100%}
@@ -5560,7 +5562,7 @@ function xferRow(x, t){
   var li = h('li', {class: 'sli t'});
   var ic = h('span', {class: 'ic', 'aria-hidden': 'true'}); ic.innerHTML = ARR_TR;
   var mid = h('div', {class: 'mid'}, h('div', {class: 'n2', 'data-nt': '', text: cellTxt(x.r, x.c)}),
-    h('div', {class: 'sub'}, 'تحويل إلى ', h('b', {'data-nt': '', text: cellTxt(x.r2, x.c2)})), moveBtn('xf', x));
+    h('div', {class: 'sub'}, 'تحويل إلى ', h('b', {'data-nt': '', text: cellTxt(x.r2, x.c2)})), moveBtn('xf', x), revertBtn('xf', x));
   var right = h('div', {class: 'rt'}, h('div', {class: 'amt', text: fmt(x.m)}), h('div', {class: 'when'}, fmtDay(x.t, t), h('br'), fmtClock(x.t)));
   li.append(ic, mid, right);
   return li;
@@ -5580,7 +5582,7 @@ function entryRow(e, t){
   var sub = e.f === null && e.v === null ? h('div', {class: 'sub', text: L('معاملة منقولة', 'Moved movement')}) : h('div', {class: 'sub'}, kind + ': من ', bdi(e.f === null ? 'فاضية' : fmt(e.f)), ' إلى ', bdi(e.v === null ? 'فاضية' : fmt(e.v)));
   var mid = h('div', {class: 'mid'}, h('div', {class: 'n2', 'data-nt': '', text: (e.r || 'صف') + ' · ' + (e.c || 'عمود')}), sub, entryInfo(e),
     h('button', {type: 'button', class: 'xb2', 'aria-pressed': String(!!e.x), text: e.x ? 'رجّعه للحساب' : 'استبعاده من الحساب',
-      onclick: function(){ e.x = e.x ? 0 : 1; save(); renderStats(); renderPanel(); }}), moveBtn('log', e));
+      onclick: function(){ e.x = e.x ? 0 : 1; save(); renderStats(); renderPanel(); }}), moveBtn('log', e), revertBtn('log', e));
   var right = h('div', {class: 'rt'}, h('div', {class: 'amt', text: (up ? '+' : '−') + fmt(Math.abs(e.g))}),
     h('div', {class: 'when'}, fmtDay(e.t, t), h('br'), fmtClock(e.t)));
   li.append(ic, mid, right);
@@ -9877,6 +9879,73 @@ function flipLog(e){
   if (!catOkK(state.cats, e.q, e.g)) e.q = '';
   save(); refreshAll();
   return {e: e, undo: function(){ e.g = old.g; e.q = old.q; e.f = old.f; e.v = old.v; save(); refreshAll(); }};
+}
+/* ---------- take a movement back: the money returns to the cells it came from / went to, and the record disappears ---------- */
+function cellByNames(rn, cn){
+  var r = state.rows.filter(function(x){ return x.name === rn; })[0], c = state.cols.filter(function(x){ return x.name === cn; })[0];
+  return r && c ? {r: r, c: c} : null;
+}
+function revertMove(kind, it){
+  var plan = [], bad = null;
+  var want = function(rn, cn, delta){
+    var k = cellByNames(rn, cn);
+    if (!k){ bad = L('الخانة اللي اتحرّكت منها الفلوس اتمسحت أو اتغير اسمها', 'The cell involved was deleted or renamed'); return; }
+    if (k.r.na[k.c.id]){ bad = L('الخانة مقفولة', 'That cell is locked'); return; }
+    var a = applyDelta(k.r.cells[k.c.id], String(Math.abs(delta)), delta < 0 ? -1 : 1);
+    if (!a.ok){ bad = L('رقم الخانة مش مفهوم. صححه الأول وبعدين ارجع جرّب', 'The cell value is not a number. Fix it first'); return; }
+    plan.push({r: k.r, c: k.c, before: String(k.r.cells[k.c.id] || ''), after: String(a.value)});
+  };
+  if (kind === 'log'){
+    if (state.log.indexOf(it) < 0) return null;
+    if (it.f === null && it.v === null){ toast(L('المعاملة دي اتنقلت قبل كده. رجّعها لأصلها الأول بزر «تراجع» بتاع النقل، أو عدّل الخانة بإيدك', 'This movement was re-classified. Undo the move first, or edit the cell by hand')); return null; }
+    var k0 = cellByNames(it.r, it.c);
+    if (k0) want(it.r, it.c, -(it.g * k0.r.sign * k0.c.sign)); else want(it.r, it.c, 0.01);
+  } else {
+    if (state.xfer.indexOf(it) < 0) return null;
+    if (it.r || it.c) want(it.r, it.c, it.m);
+    if (it.r2 || it.c2) want(it.r2, it.c2, -it.m);
+    if (!plan.length && !bad) bad = L('مفيش خانة أرجّع لها الفلوس', 'No cell to give the money back to');
+  }
+  if (bad){ snd('error'); toast(bad); return null; }
+  var put = function(key){
+    plan.forEach(function(p){
+      p.r.cells[p.c.id] = p[key];
+      var i = cellInput(p.r, p.c); if (i && i.closest('td')) i.closest('td')._st = null;
+      if (i) paintCell(i, p[key]);
+    });
+    recalc();
+  };
+  clearActive();
+  put('after');
+  if (kind === 'log') state.log = state.log.filter(function(z){ return z !== it; });
+  else state.xfer = state.xfer.filter(function(z){ return z !== it; });
+  save(); refreshAll();
+  plan.forEach(function(p){ glowT(cellInput(p.r, p.c), null); });
+  return {undo: function(){
+    for (var q = 0; q < plan.length; q++){
+      if (state.rows.indexOf(plan[q].r) < 0 || state.cols.indexOf(plan[q].c) < 0 || String(plan[q].r.cells[plan[q].c.id] || '') !== plan[q].after){ toast(L('الخانات اتغيرت بعد التراجع، فمقدرتش أرجّعها', 'The cells changed after the revert, so I could not restore it')); return false; }
+    }
+    put('before');
+    if (kind === 'log') putLog(it); else putXfer(it);
+    save(); refreshAll();
+    return true;
+  }};
+}
+function revertBtn(kind, it){
+  var b = h('button', {type: 'button', class: 'xb2 rvb', 'aria-label': L('تراجع عن العملية ورجّع الفلوس مكانها', 'Take this movement back and return the money'), text: L('↩ تراجع', '↩ Revert')});
+  var armed = 0, tm = 0, base = b.textContent;
+  b.addEventListener('click', function(){
+    if (!armed){
+      armed = 1; b.textContent = L('اضغط تاني للتأكيد', 'Tap again to confirm'); b.classList.add('arm');
+      tm = setTimeout(function(){ armed = 0; b.textContent = base; b.classList.remove('arm'); }, 3500);
+      return;
+    }
+    clearTimeout(tm);
+    var res = revertMove(kind, it);
+    if (res) toast(L('اتراجع عن العملية والفلوس رجعت مكانها', 'Movement reverted, the money is back'), {label: L('إلغاء التراجع', 'Undo'), fn: res.undo});
+    else { armed = 0; b.textContent = base; b.classList.remove('arm'); }
+  });
+  return b;
 }
 function openMove(kind, it){
   var list = $('trlist'); list.replaceChildren();
