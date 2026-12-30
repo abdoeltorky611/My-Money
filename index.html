@@ -3409,6 +3409,20 @@ function pulseChanges(before, after, r, c, inp, dCell){
   glow(refs.grand, r2(after.grand - before.grand));
 }
 
+/* number keyboard, every time: Android sometimes keeps (or opens) the Arabic letters keyboard on a number field, especially when focus is set from script. Changing the field's keyboard hint right after focus makes the phone restart its keyboard and read the type again; the amount box also drops any letter that slips in. */
+(function(){
+  var isNum = function(t){ return t && t.tagName === 'INPUT' && (t.classList.contains('xin') || t.classList.contains('cell') || t.id === 'efAmt' || (t.classList.contains('hin') && t.getAttribute('inputmode') !== null && /^(decimal|numeric)$/.test(t.getAttribute('inputmode')))); };
+  document.addEventListener('focusin', function(e){
+    var t = e.target; if (!isNum(t) || t.readOnly) return;
+    t.setAttribute('inputmode', 'numeric'); clearTimeout(t._kb);
+    t._kb = setTimeout(function(){ t.setAttribute('inputmode', 'decimal'); }, 70);
+  }, true);
+  document.addEventListener('input', function(e){
+    var t = e.target; if (!t || t.tagName !== 'INPUT' || !(t.classList.contains('xin') || t.id === 'efAmt')) return;
+    var v = t.value, c = v.replace(/[^0-9\u0660-\u0669\u06F0-\u06F9.,\u066B\u066C+\-\u2212\u2013\s]/g, '');
+    if (c !== v){ var p = t.selectionStart; t.value = c; try{ t.setSelectionRange(Math.max(0, p - (v.length - c.length)), Math.max(0, p - (v.length - c.length))); }catch(x){} }
+  }, true);
+})();
 function moneyBox(r, c, inp, td){
   var amt = h('input', {type: 'text', class: 'xin', inputmode: 'decimal', enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
     dir: 'auto', placeholder: 'المبلغ', 'aria-label': 'المبلغ'});
