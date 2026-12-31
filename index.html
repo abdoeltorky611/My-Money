@@ -533,6 +533,7 @@ textarea{width:100%; min-height:92px; padding:10px; border-radius:12px; border:1
 .sheet-wrap[data-art="anim"]:is([data-ts="min"],[data-ts="neon"],[data-ts="onyx"],[data-ts="stripe"],[data-ts="grad"],[data-ts="glass"],[data-ts="scale2"]) :is(th,td)::before{inset:0 0 -72px -72px; will-change:transform; backface-visibility:hidden; animation:artdrift2 var(--artdur,40s) linear infinite}
 @keyframes artdrift2{from{transform:translate3d(0,0,0)}to{transform:translate3d(72px,-72px,0)}}
 /* while a menu / panel covers the screen nothing behind it needs to move */
+html.popen .sheet-wrap[data-art="anim"] :is(th,td)::before,html.popen .liqsh i{animation-play-state:paused}
 html.ovl .sheet-wrap[data-art="anim"] :is(th,td)::before,html.ovl .liqsh i,html.ovl .g-up,html.ovl .g-dn,html.ovl .g-tr,html.ovl td.l-up,html.ovl td.l-dn,html.ovl td.l-tr{animation-play-state:paused}
 @keyframes artdrift{to{background-position:calc(var(--ox,0px) + 72px) calc(var(--oy,0px) - 72px)}}
 
@@ -3124,11 +3125,20 @@ function load(){
   return seed();
 }
 var saveT = 0;
+/* one gate for window resizes: the on-screen keyboard only changes the HEIGHT, and that must not rebuild canvases or re-lay out the app */
+var rsW = window.innerWidth, rsMaxH = window.innerHeight;
+window.__rsReal = false;
+window.addEventListener('resize', function(){
+  var w = window.innerWidth, h = window.innerHeight;
+  if (w !== rsW){ rsW = w; rsMaxH = h; window.__rsReal = true; }
+  else if (h > rsMaxH + 60){ rsMaxH = h; window.__rsReal = true; }
+  else window.__rsReal = false;
+});
 var TAP = {x: 0, y: 0, t: 0, key: '', was: false}, TAPH = {};
 /* the tap is closed here, at the document, because leaving a number that was being typed in can shrink its pop-up and move the table, so the finger can come up over another element */
 document.addEventListener('pointerup', function(e){
   var k = TAP.key; if (!k) return; TAP.key = '';
-  if (Math.abs(e.clientX - TAP.x) > 10 || Math.abs(e.clientY - TAP.y) > 10 || Date.now() - TAP.t > 900) return;
+  if (Math.abs(e.clientX - TAP.x) > 14 || Math.abs(e.clientY - TAP.y) > 14 || e.timeStamp - TAP.t > 1000) return;  /* event times, not handler times: a busy moment can't turn a tap into a long press */
   var f = TAPH[k]; if (f) f();
 }, true);
 var saveFirst = 0;
@@ -3313,7 +3323,7 @@ function focusNext(inp){
 function setActive(td){
   if (actTd === td) return;
   if (actTd) closeBox(actTd);
-  actTd = td; td.classList.add('act');
+  actTd = td; td.classList.add('act'); document.documentElement.classList.add('popen'); syncAnim(true);
   if (state.pc.w === 'modal') modalOpen(td);
   placeBox(td);
   setTimeout(function(){
@@ -3356,7 +3366,7 @@ function closeBox(td){
   if (i) i.value = '';
   if (p) p.textContent = '';
 }
-function clearActive(){ if (actTd){ closeBox(actTd); actTd = null; selCat = ''; selIn = ''; } }
+function clearActive(){ if (actTd){ closeBox(actTd); actTd = null; selCat = ''; selIn = ''; document.documentElement.classList.remove('popen'); syncAnim(true); } }
 /* the on-screen keyboard shrinks the window: keep the editor that is open in view instead of leaving it behind the keyboard */
 var kbT = 0;
 function keepBoxVisible(){
@@ -3523,7 +3533,7 @@ function valueCell(r, c){
     }
     td.addEventListener('pointerdown', function(e){
       if (e.target.closest && e.target.closest('.xwrap')) return;
-      TAP.x = e.clientX; TAP.y = e.clientY; TAP.t = Date.now(); TAP.key = tapKey; TAP.was = td.classList.contains('act');
+      TAP.x = e.clientX; TAP.y = e.clientY; TAP.t = e.timeStamp; TAP.key = tapKey; TAP.was = td.classList.contains('act');
     });
     TAPH[tapKey] = function(){ tapGo(TAP.was); };
     td.addEventListener('click', function(e){
@@ -3560,7 +3570,7 @@ function valueCell(r, c){
   return td;
 }
 function render(){
-  actTd = null;
+  actTd = null; document.documentElement.classList.remove('popen'); syncAnim(true);
   document.querySelectorAll('body > .xwrap.xm, body > .xbd').forEach(function(e){ e.remove(); });
   var tbl = $('tbl');
   tbl.replaceChildren();
@@ -4045,7 +4055,7 @@ function applyNfx(){
   set('--nfg', n.gl / 100); set('--nfd', n.du / 100); set('--npos', n.cu || null); set('--nneg', n.cd || null);
   r.dataset.nfx = n.on ? '1' : '0'; r.dataset.nfs = n.st; r.dataset.nft = n.tx ? '1' : '0'; r.dataset.nfc = n.ce ? '1' : '0'; r.dataset.nfp = n.ch ? '1' : '0';
 }
-function initTable(){ buildS2(); window.addEventListener('resize', s2Ghost); }
+function initTable(){ buildS2(); window.addEventListener('resize', function(){ if (window.__rsReal) s2Ghost(); }); }
 function syncModeUI(){
   document.querySelectorAll('#modebar [data-mode]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.mode === state.theme.mode)); });
   var n = $('modeNote');
@@ -4697,7 +4707,10 @@ function frame(force){
 }
 function fit(){
   var lv = gfxLv();
+  cv.style.height = ''; gc.style.height = '';
   W = cv.clientWidth || window.innerWidth; H = cv.clientHeight || window.innerHeight;
+  /* pinned in px so the keyboard opening never squeezes / stretches the background */
+  cv.style.height = H + 'px'; gc.style.height = H + 'px';
   var dpr = gSc = gfxScale(lv);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -4727,13 +4740,15 @@ function loop(ts){
   frame();
   raf = requestAnimationFrame(loop);
 }
-function syncAnim(){
-  var want = state.bg.on && !reduce.matches && !document.hidden && !document.documentElement.classList.contains('ovl');
+function syncAnim(soft){
+  var want = state.bg.on && !reduce.matches && !document.hidden && !actTd && !document.documentElement.classList.contains('ovl');
+  if (soft && want === running) return;
   if (want && !running){ running = true; last = performance.now(); raf = requestAnimationFrame(loop); }
   else if (!want && running){ running = false; cancelAnimationFrame(raf); clearTimeout(tm); tm = 0; }
   frame(true);
 }
-window.addEventListener('resize', fit);
+var fitT = 0;
+window.addEventListener('resize', function(){ if (!window.__rsReal) return; clearTimeout(fitT); fitT = setTimeout(fit, 150); });
 document.addEventListener('visibilitychange', syncAnim);
 window.addEventListener('pagehide', syncAnim);
 window.addEventListener('pageshow', syncAnim);
@@ -4792,8 +4807,10 @@ function gfxStat(d){
   var avg = gStat.sum / Math.max(1, gStat.n);
   gfxMeasured = Math.round(1000 / avg);
   gStat.n = 0; gStat.sum = 0; gStat.t0 = now;
-  var want = Math.max(1000 / gfxFps(), 1000 / (gfxHz || 60));
-  if (state.gfx.gd && avg > want * 1.5){ if (++gStat.bad >= 2){ gStat.bad = 0; gfxDrop(); } } else gStat.bad = 0;
+  /* the background is paced at BG_HZ on purpose, so that pace (not the screen's refresh) is the yardstick; and never judge while a popup / keyboard / menu is open, those moments are naturally slow */
+  var want = 1000 / Math.min(gfxFps(), BG_HZ), busy = actTd || document.documentElement.classList.contains('ovl') || document.querySelector('#drawer.open,#sdrawer.open,#edrawer.open,.xbd');
+  if (busy){ gStat.bad = 0; return; }
+  if (state.gfx.gd && avg > want * 1.8){ if (++gStat.bad >= 4){ gStat.bad = 0; gfxDrop(); } } else gStat.bad = 0;
   gfxInfoPaint();
 }
 /* the screen's refresh rate (it limits the frame rate whatever the setting says) */
@@ -9753,7 +9770,7 @@ function initDevRest(){
     state.dev[k] = {z: DEV_DEF[k].z, w: DEV_DEF[k].w, c: DEV_DEF[k].c, g: DEV_DEF[k].g, i: DEV_DEF[k].i}; applyDev(); save(); painters.forEach(function(p){ p(); });
     toast(L('اترجّع الافتراضي', 'Back to default'), {label: L('تراجع', 'Undo'), fn: function(){ state.dev[k] = JSON.parse(old); applyDev(); save(); painters.forEach(function(p){ p(); }); }});
   });
-  window.addEventListener('resize', function(){ clearTimeout(dvT); dvT = setTimeout(applyDev, 120); });
+  window.addEventListener('resize', function(){ if (!window.__rsReal) return; clearTimeout(dvT); dvT = setTimeout(applyDev, 120); });
   $('dvPz').checked = state.dev.pz !== false;
   $('dvPz').addEventListener('change', function(){ state.dev.pz = $('dvPz').checked; if (!state.dev.pz) pinchSet(1, innerWidth / 2, innerHeight / 2); applyDev(); save(); });
   initPinch();
