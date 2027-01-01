@@ -144,7 +144,7 @@ thead th{background:color-mix(in srgb,var(--head) 8%,var(--surface))}
 .tv.sm{font-size:calc(clamp(12px,3.2vw,16px) * var(--fs))}
 .tot{color:var(--total)}
 .fsum{color:var(--num)}
-.fsum .tv{font-weight:700}
+.fsum .tv{font-weight:var(--wt)}
 .grand{background:var(--grandbg); color:var(--grandfg)}
 .grand .tv{font-size:calc(clamp(17px,4.8vw,26px) * var(--fs))}
 .grand .tv.sm{font-size:calc(clamp(14px,3.8vw,19px) * var(--fs))}
@@ -162,6 +162,21 @@ body.editing .chips{display:flex}
 body.editing td.tap{cursor:pointer; outline:2px dashed color-mix(in srgb,var(--head) 55%,transparent); outline-offset:-6px}
 body.editing .cell{pointer-events:none}
 
+.cmeta{display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px; padding:0 4px 5px; direction:rtl}
+.cmeta[hidden]{display:none}
+.cmb{min-height:26px; padding:0 9px; border-radius:999px; border:1.5px solid color-mix(in srgb,var(--head) 55%,transparent); background:var(--surface); color:var(--head); font:700 11px var(--f-body); cursor:pointer; white-space:nowrap}
+.cmb.on{background:color-mix(in srgb,var(--head) 16%,var(--surface))}
+body:not(.editing) .cmb{min-height:24px; padding:0 8px; font-size:13px}
+.cmx{font:700 10.5px var(--f-body); color:var(--ink2); padding:1px 7px; border-radius:999px; border:1px dashed var(--line)}
+td.exc .cell{opacity:.62; font-style:italic}
+.ntbd{position:fixed; inset:0; z-index:2147483200; display:grid; place-items:center; padding:16px; background:rgba(0,0,0,.5)}
+.ntbox{width:min(92vw,380px); max-height:86vh; overflow:auto; padding:16px; border-radius:20px; background:var(--surface); color:var(--ink); box-shadow:0 20px 50px rgba(0,0,0,.45); border:1px solid var(--line)}
+.ntt{font:800 13px var(--f-body); color:var(--head); margin-bottom:10px; overflow-wrap:anywhere}
+.ntx{white-space:pre-wrap; overflow-wrap:anywhere; font:600 16px/1.6 var(--f-body); min-height:2.4em}
+.ntin{width:100%; box-sizing:border-box; padding:10px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg,var(--surface)); color:var(--ink); font:600 16px/1.5 var(--f-body); resize:vertical}
+.ntrow{display:flex; gap:8px; justify-content:flex-end; align-items:center; margin-top:12px}
+.ntrow .btn{min-height:42px; padding:0 16px; font-size:14px}
+.pencil{width:42px; height:42px; border-radius:50%; border:1.5px solid var(--head); background:var(--surface); color:var(--head); font-size:19px; cursor:pointer}
 /* photos beside labels */
 .rhin{display:flex; flex-wrap:wrap; align-items:center; gap:0 8px}
 .rhin.withpic{padding:6px 6px 6px 8px}
@@ -189,8 +204,9 @@ tr[data-rh] td.val .cell,tr[data-rh] .na{min-height:0; padding-block:0; height:c
 tr[data-rh] :is(td.tot,td.fsum,td.grand){padding-block:0}
 .rz{display:none}
 body.editing .rz{display:block; position:absolute; z-index:6; touch-action:none; -webkit-tap-highlight-color:transparent; user-select:none}
-body.editing .rz.c{top:0; bottom:0; right:-10px; width:20px; cursor:col-resize}
-body.editing .rz.r{left:0; right:0; bottom:-10px; height:20px; cursor:row-resize}
+body.editing .rz.c{top:50%; height:54px; margin-top:-27px; right:-10px; width:22px; cursor:col-resize}
+body.editing .rz.r{left:50%; width:84px; margin-left:-42px; bottom:-10px; height:22px; cursor:row-resize}
+body.editing .rz.c.on{top:0; bottom:0; height:auto; margin-top:0}
 .rz::after{content:""; position:absolute; border-radius:4px; background:var(--head); opacity:.6; box-shadow:0 0 0 2px color-mix(in srgb,var(--surface) 85%,transparent); transition:opacity .15s,transform .15s}
 .rz.c::after{top:50%; right:8px; width:4px; height:28px; transform:translateY(-50%)}
 .rz.r::after{left:50%; bottom:8px; height:4px; width:36px; transform:translateX(-50%)}
@@ -847,7 +863,8 @@ html.en .hint,html.en .note{text-align:start}
 .top.hasHud{display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"hl hud" "ttl hud"; align-items:start; column-gap:10px; row-gap:8px}
 .top.hasHud .hl{grid-area:hl}
 .top.hasHud h1{grid-area:ttl; margin:0; align-self:start; font-size:clamp(22px,5.6vw,30px)}
-.top.hasHud #btnDone:not([hidden]){grid-area:hl; justify-self:end; align-self:center; margin:0}
+.top.hasHud #btnDone:not([hidden]){grid-area:ttl; justify-self:end; align-self:center; margin:0; position:relative; z-index:3}
+#btnDone{min-height:52px; padding:0 30px; font-size:19px; font-weight:800}
 .top.hasHud #btnDone:not([hidden])+h1{margin:0}
 .top.hasHud .bmenu{left:-56px; top:calc(100% + 8px); margin-top:0; transform-origin:left top}
 .top.hasHud .bm.lg{width:58px}
@@ -2048,7 +2065,9 @@ function parseAmount(s){
   for (var i = 0; i < parts.length; i++) sum += Number(parts[i]);
   return isFinite(sum) ? r2(sum) : null;
 }
-function cellVal(row, col){ if (row.na && row.na[col.id]) return null; return parseAmount(row.cells[col.id]); }
+function cellVal(row, col){ if (row.na && row.na[col.id]) return null; if (row.ex && row.ex[col.id]) return null; return parseAmount(row.cells[col.id]); }
+function cmNote(r, c){ return (r.nt && r.nt[c.id]) || ''; }
+function cmEx(r, c){ return !!(r.ex && r.ex[c.id]); }
 function compute(st){
   var rows = st.rows.map(function(r){
     var any = false, sum = 0;
@@ -2208,13 +2227,15 @@ function sanitize(o){
     var id = okId(r.id) ? r.id : nid('r');
     while (has(rseen, id)) id = nid('r');
     rseen[id] = 1;
-    var cells = {}, na = {};
+    var cells = {}, na = {}, ex = {}, nt = {};
     cols.forEach(function(c){
       var v = r.cells && typeof r.cells === 'object' && has(r.cells, c.id) ? r.cells[c.id] : '';
       cells[c.id] = str(v, 40);
       if (r.na && typeof r.na === 'object' && has(r.na, c.id) && r.na[c.id]) na[c.id] = 1;
+      if (r.ex && typeof r.ex === 'object' && has(r.ex, c.id) && r.ex[c.id]) ex[c.id] = 1;
+      if (r.nt && typeof r.nt === 'object' && has(r.nt, c.id) && typeof r.nt[c.id] === 'string' && r.nt[c.id].trim()) nt[c.id] = r.nt[c.id].slice(0, 400);
     });
-    return {id: id, name: str(r.name, 60), sign: r.sign === -1 ? -1 : 1, cells: cells, na: na, img: cleanImg(r.img)};
+    return {id: id, name: str(r.name, 60), sign: r.sign === -1 ? -1 : 1, cells: cells, na: na, ex: ex, nt: nt, img: cleanImg(r.img)};
   });
   var t = o.theme && typeof o.theme === 'object' ? o.theme : {};
   var legacyDark = t.preset === 'dark';           /* the old "dark" theme is now just green + dark mode */
@@ -3298,7 +3319,7 @@ function removeItem(item, kind){
   if (kind === 'col'){
     if (state.cols.length <= 1){ toast('لازم يفضل عمود واحد على الأقل'); return; }
     state.cols = state.cols.filter(function(c){ return c !== item; });
-    state.rows.forEach(function(r){ delete r.cells[item.id]; delete r.na[item.id]; });
+    state.rows.forEach(function(r){ delete r.cells[item.id]; delete r.na[item.id]; if (r.ex) delete r.ex[item.id]; if (r.nt) delete r.nt[item.id]; });
     delete state.cw[item.id];
   } else {
     state.rows = state.rows.filter(function(r){ return r !== item; });
@@ -3500,6 +3521,66 @@ function moneyBox(r, c, inp, td){
   return {el: el, preview: preview};
 }
 
+/* ---- per-cell notes and "not counted" flag (set in organise mode) ---- */
+function cmSet(r, c, key, val){
+  var o = r[key] || (r[key] = {});
+  if (val) o[c.id] = val; else delete o[c.id];
+  render(); recalc(); save();
+}
+function closeNote(){ var b = document.getElementById('ntbd'); if (b) b.remove(); }
+function openNote(r, c, edit){
+  closeNote();
+  var cur = cmNote(r, c);
+  var bd = h('div', {id: 'ntbd', class: 'ntbd'});
+  var card = h('div', {class: 'ntbox', role: 'dialog', 'aria-modal': 'true'});
+  var ttl = h('div', {class: 'ntt'}, (r.name || '') + ' · ' + (c.name || ''));
+  var body = h('div', {class: 'ntb'});
+  function show(){
+    body.replaceChildren();
+    var p = h('div', {class: 'ntx'}); p.textContent = cur; p.setAttribute('dir', 'auto');
+    var bt = h('div', {class: 'ntrow'});
+    if (editing){
+      bt.append(h('button', {type: 'button', class: 'btn nte', 'aria-label': L('تعديل الملاحظة', 'Edit note'), onclick: function(){ ed(); }}, '✎ ' + L('تعديل', 'Edit')));
+      bt.append(h('button', {type: 'button', class: 'btn ntd', onclick: function(){ closeNote(); cmSet(r, c, 'nt', ''); snd('lock'); }}, L('مسح', 'Delete')));
+    } else {
+      bt.append(h('button', {type: 'button', class: 'pencil', 'aria-label': L('تعديل الملاحظة', 'Edit note'), onclick: function(){ ed(); }}, '✎'));
+    }
+    bt.append(h('button', {type: 'button', class: 'btn', onclick: closeNote}, L('قفل', 'Close')));
+    body.append(p, bt);
+  }
+  function ed(){
+    body.replaceChildren();
+    var ta = h('textarea', {class: 'ntin', rows: '4', maxlength: '400', placeholder: L('اكتب ملاحظتك هنا…', 'Write your note…')});
+    ta.value = cur; ta.setAttribute('dir', 'auto');
+    var bt = h('div', {class: 'ntrow'});
+    bt.append(h('button', {type: 'button', class: 'btn done', onclick: function(){ var v = ta.value.trim().slice(0, 400); closeNote(); cmSet(r, c, 'nt', v); snd('save'); }}, L('حفظ', 'Save')));
+    bt.append(h('button', {type: 'button', class: 'btn', onclick: function(){ if (cur) show(); else closeNote(); }}, L('إلغاء', 'Cancel')));
+    body.append(ta, bt);
+    setTimeout(function(){ try{ ta.focus(); }catch(e){} }, 60);
+  }
+  card.append(ttl, body); bd.append(card);
+  bd.addEventListener('pointerdown', function(e){ if (e.target === bd) closeNote(); });
+  document.body.append(bd);
+  if (edit || !cur) ed(); else show();
+}
+function cellMeta(r, c, td){
+  var wrap = h('div', {class: 'cmeta'});
+  var note = cmNote(r, c), ex = cmEx(r, c);
+  var stop = function(e){ e.stopPropagation(); };
+  wrap.addEventListener('click', stop); wrap.addEventListener('pointerdown', stop);
+  if (editing){
+    wrap.append(h('button', {type: 'button', class: 'cmb' + (note ? ' on' : ''), 'aria-label': note ? L('عدّل أو امسح الملاحظة', 'Edit or remove the note') : L('أضف ملاحظة', 'Add a note'),
+      onclick: function(){ snd('box'); openNote(r, c, !note); }}, note ? L('📝 ملاحظة', '📝 Note') : L('＋ ملاحظة', '+ Note')));
+    wrap.append(h('button', {type: 'button', class: 'cmb' + (ex ? ' on' : ''), 'aria-pressed': ex ? 'true' : 'false',
+      'aria-label': ex ? L('اجعل الخانة تُحسب في المجموع', 'Count this cell in the totals') : L('لا تحسب الخانة في المجموع', 'Do not count this cell in the totals'),
+      onclick: function(){ snd('lock'); cmSet(r, c, 'ex', ex ? 0 : 1); }}, ex ? L('🚫 مش بتنضاف', '🚫 Not counted') : L('✓ بتنضاف', '✓ Counted')));
+  } else {
+    if (note) wrap.append(h('button', {type: 'button', class: 'cmb on', 'aria-label': L('اعرض الملاحظة', 'Show the note'), onclick: function(){ snd('box'); openNote(r, c, false); }}, '📝'));
+    if (ex) wrap.append(h('span', {class: 'cmx'}, L('مش بتنضاف', 'not counted')));
+  }
+  if (!wrap.childNodes.length) wrap.hidden = true;
+  return wrap;
+}
 function valueCell(r, c){
   var td = h('td', {class: 'val'});
   if (r.na[c.id]){
@@ -3532,13 +3613,13 @@ function valueCell(r, c){
       else { snd('box'); setActive(td); var a = (td._xw || td).querySelector('.xin'); if (a) setTimeout(function(){ if (actTd === td) try{ a.focus({preventScroll: true}); }catch(e){ a.focus(); } }, 30); }
     }
     td.addEventListener('pointerdown', function(e){
-      if (e.target.closest && e.target.closest('.xwrap')) return;
+      if (e.target.closest && e.target.closest('.xwrap, .cmeta')) return;
       TAP.x = e.clientX; TAP.y = e.clientY; TAP.t = e.timeStamp; TAP.key = tapKey; TAP.was = td.classList.contains('act');
     });
     TAPH[tapKey] = function(){ tapGo(TAP.was); };
     td.addEventListener('click', function(e){
       /* keyboard / assistive technology (a real tap already went through pointer-up) */
-      if (e.detail !== 0 || (e.target.closest && e.target.closest('.xwrap'))) return;
+      if (e.detail !== 0 || (e.target.closest && e.target.closest('.xwrap, .cmeta'))) return;
       tapGo(td.classList.contains('act'));
     });
     inp.addEventListener('input', function(){
@@ -3557,11 +3638,12 @@ function valueCell(r, c){
       logMove(r, c, st.raw, r.cells[c.id], st.snap, after2, 'edit');
     });
     inp.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); if (inp.readOnly) enterEdit(); else focusNext(inp); } });
-    td.append(inp, xb.el);
-    td.addEventListener('focusin', function(){ if (!editing) setActive(td); });
+    td.append(inp, cellMeta(r, c, td), xb.el);
+    if (cmEx(r, c)) td.classList.add('exc');
+    td.addEventListener('focusin', function(e){ if (!editing && !(e.target.closest && e.target.closest('.cmeta'))) setActive(td); });
   }
   if (editing){
-    var flip = function(){ snd('lock'); if (r.na[c.id]) delete r.na[c.id]; else r.na[c.id] = 1; render(); recalc(); save(); };
+    var flip = function(ev){ if (ev && ev.target && ev.target.closest && ev.target.closest('.cmeta')) return; snd('lock'); if (r.na[c.id]) delete r.na[c.id]; else r.na[c.id] = 1; render(); recalc(); save(); };
     td.classList.add('tap'); td.tabIndex = 0; td.setAttribute('role', 'button');
     td.setAttribute('aria-label', r.na[c.id] ? 'افتح الخانة' : 'اقفل الخانة');
     td.addEventListener('click', flip);
@@ -5900,7 +5982,7 @@ function focusName(id){
 $('szReset').addEventListener('click', function(){ resetSizes(); toast(L('اتفكّت كل أحجام الأعمدة والصفوف', 'All column and row sizes reset')); });
 $('addRow').addEventListener('click', function(){
   if (state.rows.length >= MAXR){ toast('وصلت للحد الأقصى للصفوف'); return; }
-  var r = {id: nid('r'), name: 'صف جديد', sign: 1, cells: {}, na: {}, img: ''};
+  var r = {id: nid('r'), name: 'صف جديد', sign: 1, cells: {}, na: {}, ex: {}, nt: {}, img: ''};
   state.rows.push(r); render(); recalc(); save(); focusName('rh-' + r.id);
 });
 $('addCol').addEventListener('click', function(){
@@ -7313,7 +7395,7 @@ function fullReport(){
 function tableText(){
   var k = compute(state), L1 = [state.corner].concat(state.cols.map(function(c){ return c.name; }), [state.totalName]), out = [L1.join('\t')];
   state.rows.forEach(function(r, ri){
-    out.push([r.name].concat(state.cols.map(function(c){ var v = r.na[c.id] ? null : cellVal(r, c); return v === null ? '' : String(v); }), [k.rows[ri].any ? String(k.rows[ri].total) : '']).join('\t'));
+    out.push([r.name].concat(state.cols.map(function(c){ var v = r.na[c.id] ? null : parseAmount(r.cells[c.id]); return v === null ? '' : String(v); }), [k.rows[ri].any ? String(k.rows[ri].total) : '']).join('\t'));
   });
   out.push([state.footName].concat(k.cols.map(function(c){ return String(c.total); }), [String(k.grand)]).join('\t'));
   return out.join('\n');
@@ -8615,7 +8697,7 @@ def('set_table_labels', 'The three header labels: top-left corner, total column 
 });
 def('add_row', 'Add a row (an account, wallet, bank...). sign is plus or minus. position starts at 1', {name: st, sign: {type: 'string', enum: ['plus', 'minus']}, position: num}, ['name'], function(a){
   if (state.rows.length >= MAXR) fail('maximum rows reached');
-  var r = {id: nid('r'), name: str(a.name, 60), sign: a.sign === 'minus' ? -1 : 1, cells: {}, na: {}, img: ''};
+  var r = {id: nid('r'), name: str(a.name, 60), sign: a.sign === 'minus' ? -1 : 1, cells: {}, na: {}, ex: {}, nt: {}, img: ''};
   var p = a.position ? Math.min(Math.max(1, a.position | 0), state.rows.length + 1) - 1 : state.rows.length;
   state.rows.splice(p, 0, r); render(); recalc(); save(); return {message: 'row added', position: p + 1};
 });
@@ -8666,6 +8748,12 @@ def('set_cell_locked', 'Lock a cell (shows coins, not counted) or unlock it', {r
   var r = rowOf(a.row), c = colOf(a.column);
   if (a.locked) r.na[c.id] = 1; else delete r.na[c.id];
   render(); recalc(); save(); return {message: a.locked ? 'locked' : 'unlocked'};
+});
+def('set_cell_note', 'Attach a note to a cell (empty text removes it)', {row: st, column: st, note: {type: 'string'}}, ['row', 'column', 'note'], function(a){
+  var r = rowOf(a.row), c = colOf(a.column); cmSet(r, c, 'nt', str(a.note, 400).trim()); return {message: 'note ' + (cmNote(r, c) ? 'set' : 'removed')};
+});
+def('set_cell_excluded', 'Keep a cell written in the table but do not count it in any total (or count it again)', {row: st, column: st, excluded: bool}, ['row', 'column', 'excluded'], function(a){
+  var r = rowOf(a.row), c = colOf(a.column); cmSet(r, c, 'ex', a.excluded ? 1 : 0); return {message: a.excluded ? 'not counted' : 'counted'};
 });
 def('set_cell', 'Overwrite a cell with a number (or text). Logged as an edit', {row: st, column: st, value: {type: 'string'}}, ['row', 'column', 'value'], function(a){
   var r = rowOf(a.row), c = colOf(a.column);
