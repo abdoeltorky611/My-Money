@@ -204,9 +204,11 @@ tr[data-rh] td.val .cell,tr[data-rh] .na{min-height:0; padding-block:0; height:c
 tr[data-rh] :is(td.tot,td.fsum,td.grand){padding-block:0}
 .rz{display:none}
 body.editing .rz{display:block; position:absolute; z-index:6; touch-action:none; -webkit-tap-highlight-color:transparent; user-select:none}
-body.editing .rz.c{top:50%; height:54px; margin-top:-27px; right:-10px; width:22px; cursor:col-resize}
-body.editing .rz.r{left:50%; width:84px; margin-left:-42px; bottom:-10px; height:22px; cursor:row-resize}
-body.editing .rz.c.on{top:0; bottom:0; height:auto; margin-top:0}
+/* the whole header cell (columns) / label cell (rows) is the resize handle; the buttons inside stay on top and the body of the table scrolls normally */
+body.editing .rz.c, body.editing .rz.r{top:0; left:0; right:0; bottom:0; width:auto; height:auto; margin:0; z-index:1}
+body.editing .rz.c{cursor:col-resize}
+body.editing .rz.r{cursor:row-resize}
+body.editing th > .rhin button{position:relative; z-index:7}
 .rz::after{content:""; position:absolute; border-radius:4px; background:var(--head); opacity:.6; box-shadow:0 0 0 2px color-mix(in srgb,var(--surface) 85%,transparent); transition:opacity .15s,transform .15s}
 .rz.c::after{top:50%; right:8px; width:4px; height:28px; transform:translateY(-50%)}
 .rz.r::after{left:50%; bottom:8px; height:4px; width:36px; transform:translateX(-50%)}
@@ -3748,8 +3750,17 @@ function rzHandle(kind, key, cell){
       hd.classList.remove('on'); document.body.classList.remove('rzing', 'rzrow'); if (rzTip && rzTip.parentNode) rzTip.remove();
       var now = Date.now();
       if (!moved){
-        if (now - lastTap < 400){ delete map[key]; applySizes(); toast(L('اتفكّ التحجيم لـ ' + (col ? 'العمود' : 'الصف'), 'Size reset')); save(); lastTap = 0; return; }
-        lastTap = now; return;
+        if (now - lastTap < 400){ clearTimeout(hd._tt); delete map[key]; applySizes(); toast(L('اتفكّ التحجيم لـ ' + (col ? 'العمود' : 'الصف'), 'Size reset')); save(); lastTap = 0; return; }
+        lastTap = now;
+        /* a single tap on the name still edits it (the handle covers the whole cell now): wait to see if it is a double tap */
+        var ux = ev.clientX, uy = ev.clientY;
+        clearTimeout(hd._tt); hd._tt = setTimeout(function(){
+          var pe = hd.style.pointerEvents; hd.style.pointerEvents = 'none';
+          var el = document.elementFromPoint(ux, uy); hd.style.pointerEvents = pe;
+          var ed = el && el.closest && el.closest('[contenteditable]');
+          if (ed){ try{ ed.focus(); }catch(err){} }
+        }, 330);
+        return;
       }
       lastTap = 0; save();
       if (!col && editing){ var th = cell.getBoundingClientRect().height; if (th > (map[key] || 0) + 6) toast(L('في وضع التنظيم الصف أطول بسبب الأزرار. الارتفاع اللي اخترته بيظهر كامل بعد «تم»', 'Rows look taller while organising (buttons). Your height shows fully after Done')); }
