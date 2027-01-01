@@ -203,11 +203,11 @@ tr[data-rh] .rhin{padding-block:0}
 tr[data-rh] td.val .cell,tr[data-rh] .na{min-height:0; padding-block:0; height:calc(var(--rh) - var(--tbw,1px))}
 tr[data-rh] :is(td.tot,td.fsum,td.grand){padding-block:0}
 .rz{display:none}
-body.editing .rz{display:block; position:absolute; z-index:6; touch-action:none; -webkit-tap-highlight-color:transparent; user-select:none}
+body:is(.editing,.rzm) .rz{display:block; position:absolute; z-index:6; touch-action:none; -webkit-tap-highlight-color:transparent; user-select:none}
 /* the whole header cell (columns) / label cell (rows) is the resize handle; the buttons inside stay on top and the body of the table scrolls normally */
-body.editing .rz.c, body.editing .rz.r{top:0; left:0; right:0; bottom:0; width:auto; height:auto; margin:0; z-index:1}
-body.editing .rz.c{cursor:col-resize}
-body.editing .rz.r{cursor:row-resize}
+body:is(.editing,.rzm) .rz.c, body:is(.editing,.rzm) .rz.r{top:0; left:0; right:0; bottom:0; width:auto; height:auto; margin:0; z-index:1}
+body:is(.editing,.rzm) .rz.c{cursor:col-resize}
+body:is(.editing,.rzm) .rz.r{cursor:row-resize}
 body.editing th > .rhin button{position:relative; z-index:7}
 .rz::after{content:""; position:absolute; border-radius:4px; background:var(--head); opacity:.6; box-shadow:0 0 0 2px color-mix(in srgb,var(--surface) 85%,transparent); transition:opacity .15s,transform .15s}
 .rz.c::after{top:50%; right:8px; width:4px; height:28px; transform:translateY(-50%)}
@@ -215,6 +215,25 @@ body.editing th > .rhin button{position:relative; z-index:7}
 .rz:hover::after,.rz.on::after{opacity:1; background:var(--num)}
 .rz.on.c::after{height:100vh; max-height:100%; width:3px}
 body.rzing{cursor:grabbing; user-select:none}
+/* resize mode: only the sizes change; cells and names are inert, big + / - buttons sit by every row and column */
+.rzb{display:none}
+body.rzm .rzb{display:flex; position:absolute; z-index:8; gap:8px; padding:3px; border-radius:999px; background:color-mix(in srgb,var(--surface) 92%,transparent); box-shadow:0 2px 8px rgba(0,0,0,.25)}
+/* beside the label, over the (inert) neighbouring boxes, so names stay readable */
+body.rzm .rzb.c{left:50%; bottom:4px; transform:translateX(-50%)}
+body.rzm #tbl thead th{padding-bottom:56px}
+body.rzm .rzb.r{left:100%; top:50%; margin-left:4px; transform:translateY(-50%)}
+.rzb button{width:42px; height:42px; padding:0; border-radius:50%; border:2px solid var(--head); background:var(--surface); color:var(--head); font:800 28px/1 var(--f-body); touch-action:manipulation; user-select:none; -webkit-user-select:none; cursor:pointer}
+.rzb button:active{background:var(--head); color:var(--onhead)}
+body.rzm #tbl td.val, body.rzm #tbl .nm, body.rzm #tbl .chips, body.rzm #tbl .phb, body.rzm #tbl th .pbx{pointer-events:none}
+body.rzm #tbl th.rh, body.rzm #tbl thead th{overflow:visible}
+#btnRz{min-height:44px; padding:0 16px; font-size:15px; font-weight:800}
+#btnRz.on{background:var(--head); color:var(--onhead)}
+.top #btnRz{margin-left:auto}
+.top:has(#btnRz:not([hidden])) h1{margin-left:0}
+.top.hasHud #btnRz:not([hidden]){grid-area:ttl; justify-self:end; align-self:center; margin:0; position:relative; z-index:3}
+.xsv{display:block; margin-top:2px; font:700 10.5px/1.25 var(--f-body); color:var(--ink2); white-space:nowrap; letter-spacing:0}
+.xsv b{font-family:var(--f-num); font-weight:800}
+.hp.x{border-style:dashed}
 body.rzrow .chips{display:none!important}
 .rztip{position:fixed; z-index:60; transform:translateX(-50%); padding:3px 9px; border-radius:8px; background:var(--head); color:var(--onhead); font:700 12px var(--f-num); pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.3)}
 body.editing .sheet-wrap{overflow-y:visible}
@@ -1483,6 +1502,7 @@ html[data-gfx="extreme"] svg,html[data-gfx="sigma"] svg,html[data-gfx="ultra"] s
       </div>
     </div>
     <button type="button" class="btn done" id="btnDone" hidden>تم</button>
+    <button type="button" class="btn" id="btnRz" aria-pressed="false" aria-label="تحجيم الجدول">↔ تحجيم</button>
     <h1 dir="ltr" lang="en" id="brandT">My money</h1>
     <div class="hud" id="hud" data-st="glass" data-sz="m" data-tx="white" data-an="1" hidden></div>
   </header>
@@ -2070,19 +2090,35 @@ function parseAmount(s){
 function cellVal(row, col){ if (row.na && row.na[col.id]) return null; if (row.ex && row.ex[col.id]) return null; return parseAmount(row.cells[col.id]); }
 function cmNote(r, c){ return (r.nt && r.nt[c.id]) || ''; }
 function cmEx(r, c){ return !!(r.ex && r.ex[c.id]); }
+/* the value of a cell even when it is marked "not counted" (null only for a locked box) */
+function cellRaw(row, col){ if (row.na && row.na[col.id]) return null; return parseAmount(row.cells[col.id]); }
 function compute(st){
   var rows = st.rows.map(function(r){
-    var any = false, sum = 0;
-    st.cols.forEach(function(c){ var v = cellVal(r, c); if (v !== null){ any = true; sum += c.sign * v; } });
-    return {id: r.id, any: any, total: r2(r.sign * sum)};
+    var any = false, sum = 0, xs = 0, xn = 0;
+    st.cols.forEach(function(c){
+      var v = cellVal(r, c); if (v !== null){ any = true; sum += c.sign * v; }
+      else if (cmEx(r, c)){ var w = cellRaw(r, c); if (w !== null){ xn++; xs += c.sign * w; } }
+    });
+    return {id: r.id, any: any, total: r2(r.sign * sum), xs: r2(r.sign * xs), xn: xn};
   });
   var cols = st.cols.map(function(c){
-    var any = false, sum = 0;
-    st.rows.forEach(function(r){ var v = cellVal(r, c); if (v !== null){ any = true; sum += r.sign * v; } });
-    return {id: c.id, any: any, total: r2(c.sign * sum)};
+    var any = false, sum = 0, xs = 0, xn = 0;
+    st.rows.forEach(function(r){
+      var v = cellVal(r, c); if (v !== null){ any = true; sum += r.sign * v; }
+      else if (cmEx(r, c)){ var w = cellRaw(r, c); if (w !== null){ xn++; xs += r.sign * w; } }
+    });
+    return {id: c.id, any: any, total: r2(c.sign * sum), xs: r2(c.sign * xs), xn: xn};
   });
   var grand = r2(rows.reduce(function(a, x){ return a + x.total; }, 0));
-  return {rows: rows, cols: cols, grand: grand};
+  return {rows: rows, cols: cols, grand: grand, xs: r2(rows.reduce(function(a, x){ return a + x.xs; }, 0)), xn: rows.reduce(function(a, x){ return a + x.xn; }, 0)};
+}
+/* under a total: the sum of the boxes marked "not counted" in that row / column (it is NOT part of the total) */
+function xsSet(tv, xs, xn){
+  if (!tv || !tv.parentNode) return;
+  var el = tv.parentNode.querySelector('.xsv');
+  if (!xn){ if (el) el.remove(); return; }
+  if (!el){ el = h('span', {class: 'xsv', 'data-nt': ''}); tv.parentNode.append(el); }
+  el.replaceChildren(document.createTextNode(L('مش بتنضاف: ', 'Not counted: ')), h('b', null, fmt(xs)));
 }
 var nf = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
 function fmt(n){ n = r2(n) + 0; return (n < 0 ? '−' : '') + nf.format(Math.abs(n)); }
@@ -2566,7 +2602,7 @@ function hudKeyOk(k, rows, cols){
     if (/^@\d{1,2}$/.test(t)) return true;
     return /^[\w-]{1,40}$/.test(t) && (!list || list.some(function(x){ return x.id === t; }));
   };
-  if (p[0] === 'grand') return p.length === 1;
+  if (p[0] === 'grand' || p[0] === 'ex') return p.length === 1;
   if (p[0] === 'rt') return p.length === 2 && ok(p[1], rows);
   if (p[0] === 'ct') return p.length === 2 && ok(p[1], cols);
   if (p[0] === 'v') return p.length === 3 && ok(p[1], rows) && ok(p[2], cols);
@@ -2612,19 +2648,21 @@ function hudPos(t, list){
 function hudCellSet(st, keys){
   var set = {}, rows = st.rows, cols = st.cols;
   var add = function(r, c){ if (r && c && cellVal(r, c) !== null) set[r.id + '|' + c.id] = 1; };
+  var addRaw = function(r, c){ if (r && c && cellRaw(r, c) !== null) set[r.id + '|' + c.id] = 1; };
   (Array.isArray(keys) ? keys : []).forEach(function(k){
     var p = String(k).split('|'), r, c;
-    if (p[0] === 'grand') rows.forEach(function(r){ cols.forEach(function(c){ add(r, c); }); });
+    if (p[0] === 'ex') rows.forEach(function(r){ cols.forEach(function(c){ if (cmEx(r, c)) addRaw(r, c); }); });
+    else if (p[0] === 'grand') rows.forEach(function(r){ cols.forEach(function(c){ add(r, c); }); });
     else if (p[0] === 'rt' && p.length === 2){ r = hudPos(p[1], rows); if (r) cols.forEach(function(c){ add(r, c); }); }
     else if (p[0] === 'ct' && p.length === 2){ c = hudPos(p[1], cols); if (c) rows.forEach(function(r){ add(r, c); }); }
-    else if (p[0] === 'v' && p.length === 3) add(hudPos(p[1], rows), hudPos(p[2], cols));
+    else if (p[0] === 'v' && p.length === 3) addRaw(hudPos(p[1], rows), hudPos(p[2], cols));
   });
   return set;
 }
 /* the same arithmetic as the table: every box counts with the sign of its row and of its column */
 function hudSum(st, keys){
   var set = hudCellSet(st, keys), s = 0;
-  st.rows.forEach(function(r){ st.cols.forEach(function(c){ if (set[r.id + '|' + c.id]) s += r.sign * c.sign * cellVal(r, c); }); });
+  st.rows.forEach(function(r){ st.cols.forEach(function(c){ if (set[r.id + '|' + c.id]) s += r.sign * c.sign * cellRaw(r, c); }); });
   return r2(s) + 0;
 }
 /* 0..1, or null when there is no target (a target must be above the start) */
@@ -2633,7 +2671,18 @@ function hudProgress(v, from, tg){
   return Math.max(0, Math.min(1, (v - from) / (tg - from)));
 }
 /* a set of boxes back to the shortest list of keys: everything, whole rows, whole columns, then single boxes */
-function hudCompress(set, st){
+function hudCompress(set0, st){
+  var exKeys = [], set = {}, allEx = 0;
+  st.rows.forEach(function(r){ st.cols.forEach(function(c){ if (cmEx(r, c) && cellRaw(r, c) !== null) allEx++; }); });
+  Object.keys(set0).forEach(function(k){
+    var p = k.split('|'), r = hudPos(p[0], st.rows), c = hudPos(p[1], st.cols);
+    if (r && c && cmEx(r, c)) exKeys.push(k); else set[k] = 1;
+  });
+  var out = hudCompress0(set, st);
+  if (allEx && exKeys.length === allEx) out.push('ex'); else exKeys.forEach(function(k){ out.push('v|' + k); });
+  return out.slice(0, 200);
+}
+function hudCompress0(set, st){
   var rows = st.rows, cols = st.cols, total = 0, got = 0, rf = {}, cf = {}, out = [];
   rows.forEach(function(r){
     var n = 0, m = 0;
@@ -3343,6 +3392,20 @@ function focusNext(inp){
 }
 
 /* the cell that is open for editing / adding / deducting */
+/* focus the amount box; the soft keyboard sometimes stays down on the very first focus, so if the window did not shrink we blur and focus once more (what the user used to do by hand) */
+function focusXin(a, td){
+  var vh = function(){ return Math.round(window.visualViewport ? window.visualViewport.height : window.innerHeight); };
+  var h0 = vh(), n = 0;
+  var go = function(){
+    if (actTd !== td) return;
+    try{ a.focus({preventScroll: true}); }catch(e){ a.focus(); }
+    setTimeout(function(){
+      if (actTd !== td || n >= 2 || navigator.webdriver) return;
+      if (vh() >= h0 - 60 && document.activeElement === a){ n++; try{ a.blur(); }catch(e){} setTimeout(go, 110); }
+    }, 550);
+  };
+  setTimeout(go, 30);
+}
 function setActive(td){
   if (actTd === td) return;
   if (actTd) closeBox(actTd);
@@ -3612,7 +3675,7 @@ function valueCell(r, c){
     function tapGo(was){
       if (editing || !inp.readOnly) return;
       if (was){ snd('field'); enterEdit(); }
-      else { snd('box'); setActive(td); var a = (td._xw || td).querySelector('.xin'); if (a) setTimeout(function(){ if (actTd === td) try{ a.focus({preventScroll: true}); }catch(e){ a.focus(); } }, 30); }
+      else { snd('box'); setActive(td); var a = (td._xw || td).querySelector('.xin'); if (a) focusXin(a, td); }
     }
     td.addEventListener('pointerdown', function(e){
       if (e.target.closest && e.target.closest('.xwrap, .cmeta')) return;
@@ -3718,8 +3781,46 @@ function applySizes(){
   });
   var t = $('tbl'); if (t && state.cols) t.style.minWidth = tblMin(state.cols.length) + 'px';
 }
-function rzC(th, key){ th.append(rzHandle('c', key, th)); return th; }
-function rzR(th, key){ th.append(rzHandle('r', key, th)); return th; }
+function rzC(th, key){ th.append(rzHandle('c', key, th), rzBtns('c', key, th)); return th; }
+function rzR(th, key){ th.append(rzHandle('r', key, th), rzBtns('r', key, th)); return th; }
+/* big + / - buttons (resize mode) that change one column width or one row height by a fixed step, holding repeats */
+function rzBtns(kind, key, cell){
+  var col = kind === 'c', step = col ? 14 : 8, lim = col ? RZ_COL : RZ_ROW;
+  var wrap = h('div', {class: 'rzb ' + kind, 'data-nt': ''});
+  var bump = function(dir){
+    var map = col ? (state.cw || (state.cw = {})) : (state.rh || (state.rh = {}));
+    var r = cell.getBoundingClientRect(), cur = map[key] || Math.round(col ? r.width : r.height);
+    var v = Math.round(Math.min(lim[1], Math.max(lim[0], cur + dir * step)));
+    if (v === cur) return false;
+    map[key] = v; applySizes(); return true;
+  };
+  var mk = function(txt, dir, label){
+    var b = h('button', {type: 'button', 'aria-label': label}, txt), t1 = 0, t2 = 0;
+    var stop = function(){ clearTimeout(t1); clearInterval(t2); if (b._on){ b._on = false; save(); } };
+    b.addEventListener('pointerdown', function(e){
+      e.stopPropagation(); e.preventDefault(); b._on = true;
+      try{ b.setPointerCapture(e.pointerId); }catch(err){}
+      if (bump(dir)) snd('step');
+      t1 = setTimeout(function(){ t2 = setInterval(function(){ if (!bump(dir)) clearInterval(t2); }, 70); }, 380);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(n){ b.addEventListener(n, stop); });
+    b.addEventListener('click', function(e){ e.stopPropagation(); });
+    return b;
+  };
+  wrap.append(mk('−', -1, col ? L('تضييق العمود', 'Narrower column') : L('تصغير الصف', 'Shorter row')), mk('+', 1, col ? L('توسيع العمود', 'Wider column') : L('تكبير الصف', 'Taller row')));
+  wrap.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+  return wrap;
+}
+var rzm = false;
+function setRzm(on){
+  on = !!on; if (on === rzm) return;
+  if (on && editing) setEditing(false);
+  if (on){ clearActive(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+  rzm = on; document.body.classList.toggle('rzm', on);
+  var b = $('btnRz'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+  b.textContent = on ? L('✓ خلّصت التحجيم', '✓ Done sizing') : L('↔ تحجيم', '↔ Resize');
+  if (on) toast(L('وضع التحجيم: اسحب الصف أو العمود، أو استخدم + و−. مفيش حاجة تانية بتتعدّل. اضغط الزر تاني لما تخلّص.', 'Resize mode: drag a row or column, or use + and −. Nothing else changes. Tap the button again when done.'));
+}
 var rzTip = null;
 function rzHandle(kind, key, cell){
   var hd = h('span', {class: 'rz ' + kind, role: 'separator', 'aria-orientation': kind === 'c' ? 'vertical' : 'horizontal',
@@ -3757,7 +3858,7 @@ function rzHandle(kind, key, cell){
         clearTimeout(hd._tt); hd._tt = setTimeout(function(){
           var pe = hd.style.pointerEvents; hd.style.pointerEvents = 'none';
           var el = document.elementFromPoint(ux, uy); hd.style.pointerEvents = pe;
-          var ed = el && el.closest && el.closest('[contenteditable]');
+          var ed = editing && el && el.closest && el.closest('[contenteditable]');
           if (ed){ try{ ed.focus(); }catch(err){} }
         }, 330);
         return;
@@ -3779,9 +3880,9 @@ function setNum(el, n){
 }
 function recalc(){
   var k = compute(state);
-  k.rows.forEach(function(x){ setNum(refs.rowTot[x.id], x.any ? x.total : null); });
-  k.cols.forEach(function(x){ setNum(refs.colFoot[x.id], x.total); });
-  setNum(refs.grand, k.grand);
+  k.rows.forEach(function(x){ setNum(refs.rowTot[x.id], x.any ? x.total : null); xsSet(refs.rowTot[x.id], x.xs, x.xn); });
+  k.cols.forEach(function(x){ setNum(refs.colFoot[x.id], x.total); xsSet(refs.colFoot[x.id], x.xs, x.xn); });
+  setNum(refs.grand, k.grand); xsSet(refs.grand, k.xs, k.xn);
   $('wrap').dataset.big = fmt(k.grand); if (typeof s2Ghost === 'function' && state.theme.style === 'scale2') s2Ghost();
   hudUpdate(true);
 }
@@ -5903,6 +6004,7 @@ function showView(v, how){
   $('dbody').scrollTop = 0;
 }
 function openDrawer(){
+  if (rzm) setRzm(false);
   lastFocus = document.activeElement;
   clearActive();
   showView('menu', 'open');
@@ -5918,7 +6020,9 @@ function closeDrawer(){
   if (lastFocus && lastFocus.focus && lastFocus.isConnected) lastFocus.focus(); else $('btnMenu').focus();
 }
 function setEditing(on){
+  if (on && typeof rzm !== 'undefined' && rzm) setRzm(false);
   editing = on;
+  $('btnRz').hidden = on;
   document.body.classList.toggle('editing', on);
   if (on && typeof blSetMenu === 'function') blSetMenu(false);
   $('hint').hidden = !on; $('addbar').hidden = !on; $('tip').hidden = on; $('btnDone').hidden = !on;
@@ -5930,6 +6034,7 @@ $('dclose').addEventListener('click', closeDrawer);
 $('scrim').addEventListener('click', closeAll);
 $('dback').addEventListener('click', function(){ showView(parentView(curView()), 'b'); });
 $('btnDone').addEventListener('click', function(){ setEditing(false); });
+$('btnRz').addEventListener('click', function(){ snd('nav'); setRzm(!rzm); });
 document.querySelectorAll('#drawer .mi').forEach(function(b){
   b.addEventListener('click', function(){
     var go = b.dataset.go;
@@ -5959,6 +6064,7 @@ window.__mmBack = function(){
     if (sd.classList.contains('open')){ closeStats(); return true; }
     if (ed.classList.contains('open')){ closeExp(); return true; }
     if (actTd){ clearActive(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); return true; }
+    if (rzm){ setRzm(false); return true; }
     if (editing){ setEditing(false); return true; }
     if ($('bmenu') && $('top') && $('top').dataset.bm === 'open' && typeof blSetMenu === 'function'){ blSetMenu(false); return true; }
   }catch(e){}
@@ -7259,7 +7365,7 @@ i18nAdd({"حجم ترس الإعدادات":"Settings gear size","حجم أيق�
 var PRINT_CSS = '@page{size:A4;margin:10mm}html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:var(--bgb)!important}' +
   '*{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important;transition:none!important}' +
   '.app{max-width:640px!important;margin:0 auto!important;padding:8px 12px 20px!important}.top{margin-bottom:10px}.top h1{margin-left:0!important}' +
-  '.sheet-wrap{overflow:visible!important;break-inside:avoid;page-break-inside:avoid}#tbl{min-width:0!important;width:100%}.rz{display:none!important}.pnote{margin:4px 2px 10px;color:var(--ink2);font:600 12px var(--f-body)}' +
+  '.sheet-wrap{overflow:visible!important;break-inside:avoid;page-break-inside:avoid}#tbl{min-width:0!important;width:100%}.rz,.rzb{display:none!important}.pnote{margin:4px 2px 10px;color:var(--ink2);font:600 12px var(--f-body)}' +
   '#edrawer.pdoc{position:static!important;transform:none!important;visibility:visible!important;width:auto!important;display:block!important;box-shadow:none!important;border-radius:0!important;background:transparent!important;padding:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}' +
   '#edrawer.pdoc .dbody{overflow:visible!important;padding:14px!important;background:color-mix(in srgb,var(--surface) 86%,transparent);border-radius:24px;box-shadow:var(--shadow)}.ph{margin:0;font:800 21px var(--f-body);color:var(--head)}' +
   '.pgbrk{break-before:page;page-break-before:always}.chartwrap{overflow:visible!important}.chartwrap svg{max-width:100%;height:auto}.sli,.crow,.scard,.sbox,.etot,.chartwrap{break-inside:avoid}.pdoc .slist{margin-top:8px}.pdoc .sli .xb2,.pdoc .sli .mvb{display:none}';
@@ -7954,6 +8060,8 @@ function hudPicker(pk, id){
   var setMany = function(pred, on){ rs.forEach(function(r){ cs.forEach(function(c){ if (pred(r, c) && cellVal(r, c) !== null){ if (on) set[r.id + '|' + c.id] = 1; else delete set[r.id + '|' + c.id]; } }); }); };
   var full = function(pred){ var n = 0, m = 0; rs.forEach(function(r){ cs.forEach(function(c){ if (pred(r, c) && cellVal(r, c) !== null){ n++; if (set[r.id + '|' + c.id]) m++; } }); }); return n > 0 && n === m; };
   var btn = function(label, on, off, fn, cls){ return h('button', {type: 'button', class: 'hp' + (cls ? ' ' + cls : ''), 'aria-pressed': String(!!on), disabled: off ? true : null, onclick: fn, text: label}); };
+  var exList = []; rs.forEach(function(r){ cs.forEach(function(c){ if (cmEx(r, c) && cellRaw(r, c) !== null) exList.push(r.id + '|' + c.id); }); });
+  var exAll = exList.length > 0 && exList.every(function(k){ return set[k]; });
   var tbl = h('table'), hr = h('tr', null, h('th'));
   cs.forEach(function(c){ hr.append(h('th', {text: hudNm(c), 'data-nt': ''})); });
   hr.append(h('th', {text: 'Σ'}));
@@ -7962,8 +8070,8 @@ function hudPicker(pk, id){
   rs.forEach(function(r, ri){
     var tr = h('tr', null, h('th', {text: hudNm(r), 'data-nt': ''}));
     cs.forEach(function(c){
-      var v = cellVal(r, c), key = r.id + '|' + c.id;
-      tr.append(h('td', null, btn(v === null ? '🔒' : fmt(v), set[key], v === null, function(){ if (set[key]) delete set[key]; else set[key] = 1; commit(); })));
+      var v = cellRaw(r, c), key = r.id + '|' + c.id;
+      tr.append(h('td', null, btn(v === null ? '🔒' : (cmEx(r, c) ? '🚫 ' : '') + fmt(v), set[key], v === null, function(){ if (set[key]) delete set[key]; else set[key] = 1; commit(); })));
     });
     var rowAll = full(function(x){ return x === r; });
     tr.append(h('td', null, btn(fmt(k.rows[ri].total), rowAll, false, function(){ setMany(function(x){ return x === r; }, !rowAll); commit(); }, 't')));
@@ -7980,7 +8088,8 @@ function hudPicker(pk, id){
   pk.replaceChildren(
     h('div', {class: 'hpq'},
       h('button', {type: 'button', class: 'chip', text: 'كل الجدول', onclick: function(){ setMany(function(){ return true; }, true); commit(); }}),
-      h('button', {type: 'button', class: 'chip', text: 'مسح', onclick: function(){ setMany(function(){ return true; }, false); commit(); }})),
+      h('button', {type: 'button', class: 'chip', text: 'مسح', onclick: function(){ setMany(function(){ return true; }, false); commit(); }}),
+      exList.length ? h('button', {type: 'button', class: 'chip', 'aria-pressed': String(exAll), text: L('🚫 كل اللي مش بتنضاف', '🚫 All not-counted boxes'), onclick: function(){ exList.forEach(function(k){ if (exAll) delete set[k]; else set[k] = 1; }); commit(); }}) : null),
     h('div', {class: 'hpw'}, tbl),
     h('p', {class: 'help', text: 'اضغط أي خانة أو مجموع صف أو عمود أو الإجمالي (Σ) عشان يتحسب في العدّاد ده. الخانات المطروحة بتتحسب بالسالب زي الجدول، ومفيش خانة بتتعد مرتين.'}));
 }
@@ -9050,6 +9159,7 @@ def('set_hud', 'The money counters at the top of the app (the GTA-style icons wi
         x.cells.forEach(function(c){
           var key;
           if (c.target === 'grand_total') key = 'grand';
+          else if (c.target === 'not_counted') key = 'ex';
           else if (c.target === 'row_total') key = 'rt|' + rowOf(c.row).id;
           else if (c.target === 'column_total') key = 'ct|' + colOf(c.column).id;
           else key = 'v|' + rowOf(c.row).id + '|' + colOf(c.column).id;
